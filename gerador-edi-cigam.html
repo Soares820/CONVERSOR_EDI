@@ -1,0 +1,2334 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador EDI — Pedido CIGAM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* ============================================================================
+   Gerador EDI CIGAM — camada visual
+   Direção: instrumento técnico. Papel quente, profundidade por elevação e não
+   por fios, escala tipográfica com contraste real. Cor só onde há significado:
+   laranja da marca para ação, verde e vermelho reservados ao sinal do Flex.
+   ========================================================================== */
+/* ==========================================================================
+   TEMAS
+   Um único conjunto de variáveis serve claro e escuro. Nenhuma cor fixa
+   sobra no restante da folha, então o tema troca sem retoque local.
+   ======================================================================== */
+:root, [data-tema="claro"]{
+  --ink:#0f172a;      --soft:#475569;      --mute:#94a3b8;
+  --paper:#eef2f6;    --card:#ffffff;      --sunk:#f8fafc;
+  --line:#e2e8f0;     --line2:#f1f5f9;     --line-forte:#cbd5e1;
+  --hover:#eef2f6;    --row-hover:#f8fafc; --ph:#b6c2cf;
+  --brand:#fe9900;    --brand-d:#e07f00;   --brand-bg:#fff7ec;
+  --brand-ink:#556370;--auto-line:#ffddad; --act-hover:#ffedd2;
+  --deep:#0f172a;     --deep-2:#1e293b;    --scroll-deep:#3d4854;
+  --on-deep:#e8ecf0;  --on-deep-soft:#9aa6b2; --on-deep-mute:#8e9aa6;
+  --reg-txt:#c8d0d8;  --reg-tick:#5c6773;  --bar-neutro:#6b7885;
+  --pos-lum:#5fd7b0;  --neg-lum:#ff9d9d;   --edi-p:#ffc46b;
+  --grn:#047857;      --grn-bg:#ecfdf5;    --ok-line:#a7d9c4;
+  --red:#b91c1c;      --red-bg:#fef2f2;
+  --amb:#a16207;      --amb-bg:#fefce8;
+  --blu:#1d4ed8;      --blu-bg:#eff6ff;
+  --sh:0 1px 3px rgba(15,23,42,.06), 0 12px 28px -16px rgba(15,23,42,.18);
+  --sh2:0 2px 8px rgba(15,23,42,.08), 0 24px 48px -22px rgba(15,23,42,.28);
+  --acts-bg:rgba(238,242,246,.92); --head-bg:rgba(255,255,255,.88);
+  --neg-lum-bg:rgba(230,110,110,.16); --pos-lum-bg:rgba(45,190,145,.16);
+  --sombra-forte:rgba(15,23,42,.7); --sombra-fina:rgba(15,23,42,.04);
+  --brand-glow:rgba(254,153,0,.5);
+  --halo-a:rgba(254,153,0,.07); --halo-b:rgba(85,99,112,.06);
+  --logo-f:none;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --sans:'Archivo',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --r:14px;
+}
+[data-tema="escuro"]{
+  --ink:#e6edf5;      --soft:#9fb0c4;      --mute:#6b7d93;
+  --paper:#0a1017;    --card:#131c27;      --sunk:#0f1722;
+  --line:#243141;     --line2:#1b2531;     --line-forte:#324255;
+  --hover:#1a2533;    --row-hover:#18222e; --ph:#5b6b7e;
+  --brand:#ffa927;    --brand-d:#ffbe5c;   --brand-bg:rgba(255,169,39,.13);
+  --brand-ink:#8fa3b8;--auto-line:rgba(255,169,39,.45); --act-hover:rgba(255,169,39,.16);
+  --deep:#060b12;     --deep-2:#0f1925;    --scroll-deep:#2b3949;
+  --on-deep:#e6edf5;  --on-deep-soft:#8fa3b8; --on-deep-mute:#7a8da0;
+  --reg-txt:#c3d0de;  --reg-tick:#4a5b6e;  --bar-neutro:#4e6076;
+  --pos-lum:#4ade9f;  --neg-lum:#ff9d9d;   --edi-p:#ffc46b;
+  --grn:#34d399;      --grn-bg:rgba(52,211,153,.13); --ok-line:rgba(52,211,153,.4);
+  --red:#f87171;      --red-bg:rgba(248,113,113,.13);
+  --amb:#fbbf24;      --amb-bg:rgba(251,191,36,.12);
+  --blu:#60a5fa;      --blu-bg:rgba(96,165,250,.13);
+  --sh:0 1px 3px rgba(0,0,0,.5), 0 12px 30px -16px rgba(0,0,0,.8);
+  --sh2:0 2px 10px rgba(0,0,0,.55), 0 26px 54px -22px rgba(0,0,0,.9);
+  --acts-bg:rgba(10,16,23,.92); --head-bg:rgba(19,28,39,.9);
+  --neg-lum-bg:rgba(248,113,113,.16); --pos-lum-bg:rgba(52,211,153,.16);
+  --sombra-forte:rgba(0,0,0,.75); --sombra-fina:rgba(0,0,0,.35);
+  --brand-glow:rgba(255,169,39,.42);
+  --halo-a:rgba(255,169,39,.09); --halo-b:rgba(96,165,250,.07);
+  --logo-f:brightness(1.25) saturate(1.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);
+  font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  font-feature-settings:'ss01','cv01'}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.hidden{display:none!important}
+code{font-family:var(--mono);font-size:.92em;background:var(--sunk);padding:1px 5px;
+  border-radius:4px}
+
+/* ------------------------------------------------------------------ cabeçalho */
+header{background:var(--card);border-bottom:1px solid var(--line);
+  box-shadow:0 1px 0 var(--sombra-fina);position:sticky;top:0;z-index:30}
+header::before{content:'';display:block;height:3px;
+  background:linear-gradient(90deg,var(--brand) 0%,var(--brand) 34%,var(--brand-ink) 34%)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 28px}
+@media(max-width:720px){ .wrap{padding:0 16px} }
+.head-in{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:15px 0}
+.brand{display:flex;align-items:center;gap:13px;min-width:0}
+.logo{height:36px;width:auto;display:block;flex:none}
+.risco{width:1px;height:26px;background:var(--line);display:block;flex:none}
+h1{font-size:19px;font-weight:700;letter-spacing:-.025em;white-space:nowrap}
+.tag{font-family:var(--mono);font-size:10.5px;color:var(--soft);background:var(--sunk);
+  border-radius:5px;padding:4px 9px;white-space:nowrap}
+.ver{font-family:var(--mono);font-size:10px;color:var(--mute);border:1px solid var(--line);
+  border-radius:5px;padding:3px 8px;white-space:nowrap}
+.head-note{margin-left:auto;font-size:12px;color:var(--mute);white-space:nowrap}
+@media(max-width:820px){ .head-note{display:none} }
+
+/* --------------------------------------------------------------- estrutura */
+.cols{display:grid;grid-template-columns:1fr 1.05fr;gap:22px;margin-top:26px;
+  align-items:start}
+@media(max-width:940px){ .cols{grid-template-columns:1fr} }
+
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.card>h2{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:650;
+  letter-spacing:.02em;padding:16px 22px 0}
+.n{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;
+  border-radius:50%;background:var(--brand);color:var(--ink);font-size:11px;
+  font-weight:700;font-family:var(--mono);flex:none}
+.cbody{padding:16px 22px 22px}
+
+/* ------------------------------------------------------------- área de envio */
+.drop{display:flex;align-items:center;gap:16px;padding:24px 22px;border-radius:10px;
+  background:var(--sunk);border:1.5px dashed var(--line);cursor:pointer;
+  transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{background:var(--brand-bg);border-color:var(--brand)}
+.drop.loaded{background:var(--grn-bg);border-style:solid;border-color:var(--ok-line)}
+.drop .ico{font-size:22px;color:var(--brand);flex:none;line-height:1}
+.drop .big{font-size:14.5px;font-weight:650;letter-spacing:-.01em}
+.drop .sub{font-size:12px;color:var(--soft);margin-top:2px;line-height:1.45}
+
+/* ------------------------------------------ seletor de versão a exportar */
+.vsel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vopt{border:1.5px solid var(--line);border-radius:10px;padding:13px 14px;cursor:pointer;
+  background:var(--card);transition:border-color .15s,background .15s}
+.vopt:hover{border-color:var(--mute)}
+.vopt.on{border-color:var(--brand);background:var(--brand-bg)}
+.vt{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600}
+.dot{width:11px;height:11px;border-radius:50%;border:2px solid var(--mute);flex:none}
+.vopt.on .dot{border-color:var(--brand);background:var(--brand);
+  box-shadow:inset 0 0 0 2.5px #fff}
+.vv{font-family:var(--mono);font-size:19px;font-weight:600;letter-spacing:-.02em;
+  margin-top:7px;font-variant-numeric:tabular-nums}
+.vs{font-size:11px;color:var(--soft);margin-top:2px;line-height:1.4}
+
+/* ==========================================================================
+   ANÁLISE FLEX — peça escura.
+   É o centro do raciocínio da ferramenta: a diferença entre o que foi
+   calculado e o que foi negociado. Merece o peso visual.
+   ======================================================================== */
+.flexbox{margin-top:16px;background:var(--deep);border-radius:10px;padding:16px 18px 14px;
+  color:var(--on-deep)}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.09)}
+.fhead b{font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--on-deep-soft)}
+.badge{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.06em;
+  padding:3px 9px;border-radius:20px}
+.badge.neu{background:rgba(255,255,255,.1);color:var(--on-deep-soft)}
+.badge.pos{background:var(--pos-lum-bg);color:var(--pos-lum)}
+.badge.neg{background:var(--neg-lum-bg);color:var(--neg-lum)}
+
+.cmp{padding:15px 0 6px}
+.cmp-l{display:grid;grid-template-columns:74px 1fr auto;align-items:center;gap:11px;
+  margin-bottom:10px}
+.cmp-k{font-size:10.5px;color:var(--on-deep-mute);letter-spacing:.05em;text-transform:uppercase}
+.cmp-b{height:8px;background:rgba(255,255,255,.08);border-radius:20px;overflow:hidden;
+  display:block}
+.cmp-b i{display:block;height:100%;width:0;border-radius:20px;background:var(--bar-neutro);
+  transition:width .3s cubic-bezier(.4,0,.2,1)}
+.cmp-b i.f{background:var(--brand)}
+.cmp-v{font-family:var(--mono);font-size:12.5px;color:var(--on-deep);
+  font-variant-numeric:tabular-nums}
+
+.saldo{padding:14px 0 15px;text-align:center;border-top:1px solid rgba(255,255,255,.09);
+  border-bottom:1px solid rgba(255,255,255,.09)}
+.saldo-k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--on-deep-mute)}
+.saldo-v{font-family:var(--mono);font-size:36px;font-weight:700;letter-spacing:-.035em;
+  line-height:1.1;margin-top:4px;color:var(--on-deep);font-variant-numeric:tabular-nums}
+.saldo-p{font-family:var(--mono);font-size:12px;color:var(--on-deep-mute);margin-top:2px}
+.saldo.pos .saldo-v{color:var(--pos-lum)} .saldo.neg .saldo-v{color:var(--neg-lum)}
+
+.frow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  padding:11px 0 2px;font-size:12px;color:var(--on-deep-soft)}
+.frow span:last-child{font-family:var(--mono);color:var(--on-deep)}
+.fvazio{font-size:11.5px;color:var(--on-deep-mute);line-height:1.55;padding-top:10px}
+.fvazio b{color:var(--on-deep)}
+
+/* -------------------------------------------------------------- formulários */
+.hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 16px}
+@media(max-width:1100px){ .hgrid{grid-template-columns:repeat(3,1fr)} }
+@media(max-width:760px){ .hgrid{grid-template-columns:repeat(2,1fr)} }
+@media(max-width:460px){ .hgrid{grid-template-columns:1fr} }
+.seplbl{grid-column:1/-1;font-size:10px;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--mute);padding-top:10px}
+.seplbl:first-child{padding-top:0}
+.fld{min-width:0}
+.fld label{display:block;font-size:11px;font-weight:600;color:var(--soft);
+  margin-bottom:5px;letter-spacing:.01em}
+.fld label .h{font-family:var(--mono);font-size:9.5px;color:var(--mute);font-weight:400}
+i.req{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--brand);
+  vertical-align:middle;margin-left:3px}
+input,select{width:100%;height:38px;font-family:var(--mono);font-size:13px;
+  padding:0 11px;border:1.5px solid transparent;border-radius:8px;background:var(--sunk);
+  color:var(--ink);transition:background .15s,border-color .15s}
+input::placeholder{color:var(--mute)}
+input:hover:not(:disabled),select:hover{background:var(--hover)}
+input:focus,select:focus{outline:none;background:var(--card);border-color:var(--brand);
+  box-shadow:0 0 0 3.5px var(--brand-bg)}
+input.falta{border-color:var(--red);background:var(--red-bg)}
+input.ro{background:var(--line2);color:var(--soft);cursor:default;font-size:11.5px}
+select{cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%2398a3ae' stroke-width='1.6' fill='none' stroke-linecap='round'/></svg>");
+  background-repeat:no-repeat;background-position:right 11px center;padding-right:30px}
+
+/* --------------------------------------------- parâmetros fixos do CIGAM */
+details.params{margin-top:20px;border-radius:10px;background:var(--sunk);overflow:hidden}
+details.params>summary{list-style:none;cursor:pointer;padding:13px 16px;display:flex;
+  align-items:center;gap:11px}
+details.params>summary::-webkit-details-marker{display:none}
+details.params>summary:hover{background:var(--hover)}
+.ptit{font-size:12px;font-weight:650;flex:none}
+.psub{flex:1;font-family:var(--mono);font-size:10.5px;color:var(--mute);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pchev{color:var(--mute);font-size:11px;transition:transform .2s}
+details.params[open]>summary .pchev{transform:rotate(180deg)}
+details.params>.hgrid{padding:4px 16px 8px}
+.pnote{padding:0 16px 15px;font-size:11px;color:var(--mute);line-height:1.5}
+details.params.alerta{background:var(--red-bg)}
+
+/* ------------------------------------------------------------------ itens */
+.ihead{display:flex;align-items:baseline;gap:12px;margin:30px 0 12px;flex-wrap:wrap}
+.ihead h2{font-size:15px;font-weight:700;letter-spacing:-.02em}
+.cnt{font-family:var(--mono);font-size:11.5px;color:var(--soft);margin-left:auto}
+.tw{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:auto;
+  max-height:520px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;z-index:2;background:var(--card);text-align:left;
+  font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--mute);padding:12px 12px 9px;white-space:nowrap;
+  box-shadow:inset 0 -1px 0 var(--line)}
+td{padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--row-hover)}
+td.num,th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.d{max-width:290px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.pos{color:var(--grn)} td.neg{color:var(--red)}
+tr.tot td{background:var(--sunk);font-weight:700;border-top:1.5px solid var(--line);
+  border-bottom:0;position:sticky;bottom:0}
+tr.bad td{background:var(--red-bg)}
+.empty{padding:44px 20px;text-align:center;color:var(--mute);font-size:13px}
+.auto{font-family:var(--mono);font-size:11px;color:var(--mute)}
+
+/* barra divergente: o saldo é grandeza com sinal, a posição diz mais que o número */
+.dv{position:relative;height:13px;width:70px;display:inline-block;vertical-align:middle;
+  margin-right:8px}
+.dv::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;
+  background:var(--line)}
+.dv i{position:absolute;top:2px;height:9px;border-radius:20px}
+.dv i.p{left:50%;background:var(--grn)}
+.dv i.n{right:50%;background:var(--red)}
+
+/* ---------------------------------------------------------- barra de ação */
+.acts{position:sticky;bottom:0;z-index:20;display:flex;gap:12px;align-items:center;
+  flex-wrap:wrap;margin:24px -28px 0;padding:16px 28px;
+  background:var(--acts-bg);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line)}
+@media(max-width:720px){ .acts{margin:24px -16px 0;padding:14px 16px} }
+.acts .msg{margin:0;flex:1;min-width:200px}
+.gen{font-size:13.5px;font-weight:700;letter-spacing:-.01em;color:var(--ink);
+  background:var(--brand);border:0;border-radius:9px;padding:12px 24px;cursor:pointer;
+  font-family:var(--sans);box-shadow:0 2px 10px -2px var(--brand-glow);
+  transition:background .15s,box-shadow .15s,transform .08s}
+.gen:hover:not(:disabled){background:var(--brand-d);box-shadow:0 4px 16px -3px var(--brand-glow)}
+.gen:active:not(:disabled){transform:translateY(1px)}
+.gen:disabled{background:var(--line);color:var(--mute);cursor:not-allowed;box-shadow:none}
+.gh{font-size:13px;font-weight:600;background:var(--card);border:1.5px solid var(--line);
+  border-radius:9px;padding:11px 20px;cursor:pointer;font-family:var(--sans);color:var(--ink)}
+.gh:hover:not(:disabled){border-color:var(--mute)}
+.gh:disabled{opacity:.45;cursor:not-allowed}
+
+/* --------------------------------------------------------------- mensagens */
+.msg{font-size:12.5px;line-height:1.5;padding:10px 13px;border-radius:8px}
+.msg:empty{display:none}
+.msg.info{background:var(--blu-bg);color:var(--blu)}
+.msg.ok{background:var(--grn-bg);color:var(--grn)}
+.msg.warn{background:var(--amb-bg);color:var(--amb)}
+.msg.err,.msg.bad{background:var(--red-bg);color:var(--red)}
+.msg b{font-weight:700}
+
+/* ==========================================================================
+   RÉGUA POSICIONAL — assinatura da ferramenta.
+   O material deste domínio é o registro de largura fixa. Mostrar o grid com as
+   fronteiras reais é como se confere um EDI: sem contar caracteres na mão.
+   ======================================================================== */
+.prev{margin-top:24px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);
+  overflow:hidden}
+.prevh{display:flex;align-items:center;gap:12px;padding:15px 22px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line2)}
+.prevh h2{font-size:13px;font-weight:700;letter-spacing:-.01em}
+.li{font-family:var(--mono);font-size:11px;color:var(--mute)}
+.seg2{display:inline-flex;background:var(--sunk);border-radius:8px;padding:3px}
+.seg2 button{border:0;background:transparent;color:var(--soft);font-size:11.5px;
+  font-weight:600;padding:6px 13px;border-radius:6px;cursor:pointer;font-family:var(--sans)}
+.seg2 button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px var(--sombra-fina)}
+
+.campo-bar{font-family:var(--mono);font-size:11.5px;color:var(--soft);padding:11px 22px;
+  background:var(--sunk);border-bottom:1px solid var(--line);min-height:38px}
+.campo-bar b{color:var(--ink);font-weight:600}
+.campo-bar .vazio{color:var(--mute)}
+
+.cs{overflow:auto;background:var(--deep)}
+.reg{font-family:var(--mono);font-size:11.5px;line-height:1.95;white-space:pre;
+  padding:16px 22px 20px;color:var(--reg-txt)}
+.reg .lbl{color:var(--on-deep-mute);font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;
+  display:block;margin:16px 0 4px;font-family:var(--sans);font-weight:700}
+.reg .lbl:first-child{margin-top:0}
+.reg .tick{color:var(--reg-tick);display:block}
+.reg .row{display:block}
+.reg .f{border-bottom:2px solid transparent;cursor:default;transition:background .1s}
+.reg .f:nth-of-type(odd){background:rgba(255,255,255,.055)}
+.reg .f.pre{border-bottom-color:var(--brand-glow)}
+.reg .f.on{background:var(--brand);color:var(--ink);border-bottom-color:var(--brand-d)}
+.reg-demo{font-family:var(--mono);font-size:11.5px;line-height:1.95;padding:16px 22px 20px;
+  white-space:pre;overflow:auto;background:var(--deep);color:var(--reg-txt)}
+.reg-demo .tick{color:var(--reg-tick)}
+.reg-demo .dica{font-family:var(--sans);font-size:11.5px;color:var(--on-deep-mute);white-space:normal;
+  line-height:1.6;margin-top:14px;max-width:74ch}
+.reg-demo .fx{border-bottom:2px solid transparent}
+.reg-demo .fx:nth-of-type(odd){background:rgba(255,255,255,.055)}
+.reg-demo .fx.pre{border-bottom-color:var(--brand-glow)}
+pre.edi{font-family:var(--mono);font-size:11px;line-height:1.9;padding:16px 22px;
+  white-space:pre;color:var(--reg-txt)}
+pre.edi .p{color:var(--edi-p)} pre.edi .i{color:var(--ok-line)}
+
+/* ----------------------------------------- colunas detectadas na planilha */
+table.prev{width:100%;border-collapse:collapse;font-size:12px;background:transparent;
+  box-shadow:none;margin:0;border-radius:0}
+table.prev th{background:transparent;box-shadow:inset 0 -1px 0 var(--line)}
+table.prev td{font-family:var(--mono)}
+
+/* estados que o JS aplica */
+.msg.show{display:block}
+.drop .fname{font-size:14.5px;font-weight:650;letter-spacing:-.01em;
+  overflow:hidden;text-overflow:ellipsis}
+.drop .fmeta{font-family:var(--mono);font-size:11.5px;color:var(--soft);margin-top:3px}
+.drop.loaded .ico{color:var(--grn)}
+/* coluna da versão em exportação recebe leve destaque */
+th.act,td.act{background:var(--brand-bg)}
+tbody tr:hover td.act{background:var(--act-hover)}
+
+/* Campo com valor sugerido: preenchido de verdade, mas sinalizado como
+   suposição — o operador confirma na primeira vez e nunca mais pensa nisso. */
+input.auto{color:var(--soft);border-color:transparent;
+  background:linear-gradient(var(--sunk),var(--sunk)) padding-box,
+             repeating-linear-gradient(45deg,var(--brand-bg) 0 6px,var(--sunk) 6px 12px) border-box;
+  border:1.5px solid transparent}
+input.auto:focus{color:var(--ink)}
+.autoaviso{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--soft);
+  background:var(--brand-bg);border-radius:8px;padding:10px 13px;margin-bottom:14px;
+  line-height:1.5}
+.autoaviso b{color:var(--ink)}
+.autoaviso button{margin-left:auto;flex:none;font-size:11px;font-weight:600;
+  background:var(--card);border:1.5px solid var(--line);border-radius:7px;
+  padding:6px 12px;cursor:pointer;font-family:var(--sans);color:var(--ink)}
+.autoaviso button:hover{border-color:var(--brand)}
+
+/* ==========================================================================
+   TRILHA DE PROGRESSO
+   Três estágios reais do trabalho. O que já passou fica sólido, o que vem
+   fica esmaecido — orientação sem ocupar espaço.
+   ======================================================================== */
+.et{display:flex;transition:opacity .25s}
+.eb{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
+  border-radius:50%;font-family:var(--mono);font-size:11px;font-weight:700;
+  background:var(--sunk);color:var(--mute);border:1.5px solid var(--line);
+  transition:background .25s,color .25s,border-color .25s}
+.et.on .eb{background:var(--brand);color:var(--ink);border-color:var(--brand);
+  box-shadow:0 0 0 4px var(--brand-bg)}
+.et.ok .eb{background:var(--grn);color:#fff;border-color:var(--grn)}
+.et.ok .eb::after{content:'✓';font-size:11px}
+.et.ok .eb span{display:none}
+.el{font-size:11.5px;font-weight:600;color:var(--soft);white-space:nowrap}
+.et.on .el{color:var(--ink)}
+
+/* ---------------------------------------------- área de envio: ícone real */
+.drop .ico{width:26px;height:26px;color:var(--brand);flex:none}
+.drop.loaded .ico{color:var(--grn)}
+
+/* ------------------------------------------------ estado vazio dos itens */
+.empty{padding:52px 24px;text-align:center;color:var(--mute)}
+.empty svg{width:34px;height:34px;color:var(--line);margin-bottom:12px}
+.empty b{display:block;font-size:14px;font-weight:650;color:var(--soft);margin-bottom:5px}
+.empty span{display:block;font-size:12.5px;line-height:1.6;max-width:44ch;margin:0 auto}
+
+/* -------------------------------------------- entrada suave do conteúdo */
+@media(prefers-reduced-motion:no-preference){
+  .card,.prev{animation:sobe .32s cubic-bezier(.16,1,.3,1) both}
+  .cols>div:nth-child(2){animation-delay:.05s}
+  #tb tr{animation:fade .25s ease both}
+  @keyframes sobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+}
+
+/* ----------------------------------------------------- acabamento fino */
+.card{transition:box-shadow .25s}
+.card:hover{box-shadow:var(--sh2)}
+.vopt{position:relative;overflow:hidden}
+.vopt.on::after{content:'';position:absolute;inset:0;pointer-events:none;
+  box-shadow:inset 0 0 0 1.5px var(--brand);border-radius:10px}
+.flexbox{background:linear-gradient(158deg,var(--deep-2) 0%,var(--deep) 62%)}
+.gen{position:relative;overflow:hidden}
+.gen::after{content:'';position:absolute;inset:0;background:#fff;opacity:0;
+  transition:opacity .15s}
+.gen:hover:not(:disabled)::after{opacity:.08}
+tbody tr{transition:background .12s}
+.tw{scrollbar-width:thin}
+.tw::-webkit-scrollbar{width:9px;height:9px}
+.tw::-webkit-scrollbar-thumb{background:var(--line);border-radius:20px}
+.tw::-webkit-scrollbar-thumb:hover{background:var(--mute)}
+.cs::-webkit-scrollbar{height:9px}
+.cs::-webkit-scrollbar-thumb{background:var(--scroll-deep);border-radius:20px}
+
+/* ==========================================================================
+   PAINEL DE DESCONTOS
+   As parcelas se multiplicam, não se somam. Mostrar as duas contas lado a
+   lado é a forma mais rápida de deixar isso evidente.
+   ======================================================================== */
+.descpanel{background:var(--sunk);border-radius:10px;padding:14px 16px}
+.descrow{display:flex;align-items:baseline;gap:12px;padding:6px 0;flex-wrap:wrap}
+.dsk{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);
+  min-width:118px;flex:none}
+.dsv{font-family:var(--mono);font-size:13px;display:flex;align-items:center;gap:7px;
+  flex-wrap:wrap;flex:1;min-width:0}
+.dsv b{font-size:19px;font-weight:700;color:var(--brand-d);letter-spacing:-.02em}
+.dsn{font-size:11.5px;color:var(--mute);font-family:var(--sans)}
+.chip{background:var(--card);border-radius:6px;padding:3px 9px;font-size:12px;
+  box-shadow:0 1px 2px var(--sombra-fina)}
+.x{color:var(--mute);font-size:11px}
+.dchk{display:flex;gap:9px;align-items:flex-start;margin-top:10px;padding-top:11px;
+  border-top:1px solid var(--line);font-size:11.5px;color:var(--soft);line-height:1.5;
+  cursor:pointer}
+.dchk input{width:auto;height:auto;margin-top:2px;flex:none;accent-color:var(--brand)}
+.dchk b{color:var(--ink)}
+
+/* ==========================================================================
+   ACABAMENTO GERAL — respiro, profundidade e uma âncora de marca no fundo
+   ======================================================================== */
+body{background:
+  radial-gradient(1100px 460px at 12% -8%, var(--halo-a), transparent 62%),
+  radial-gradient(900px 420px at 92% 4%, var(--halo-b), transparent 60%),
+  var(--paper);
+  background-attachment:fixed}
+.wrap{max-width:1320px;padding:0 32px}
+@media(max-width:720px){ .wrap{padding:0 16px} }
+.cols{gap:24px;margin-top:30px}
+.card{border-radius:16px;box-shadow:var(--sh)}
+.card:hover{box-shadow:var(--sh2)}
+.card>h2{padding:18px 24px 0;font-size:12.5px}
+.cbody{padding:18px 24px 24px}
+.n{width:23px;height:23px;font-size:11.5px;
+  box-shadow:0 2px 8px -2px var(--brand-glow)}
+
+header{background:var(--head-bg);backdrop-filter:saturate(1.6) blur(14px)}
+.head-in{padding:17px 0}
+h1{font-size:20px}
+.tag{background:var(--brand-bg);color:var(--brand-d);font-weight:500}
+
+.flexbox{border-radius:14px;padding:18px 20px 16px;
+  box-shadow:0 16px 34px -18px var(--sombra-forte)}
+.saldo-v{font-size:38px}
+.vopt{border-radius:12px;padding:14px 15px}
+.drop{border-radius:12px;padding:26px 22px}
+.tw{border-radius:16px;box-shadow:var(--sh)}
+.prev{border-radius:16px}
+.ihead{margin:34px 0 14px}
+.ihead h2{font-size:16px}
+.gen{border-radius:10px;padding:13px 26px}
+.gh{border-radius:10px;padding:12px 22px}
+input,select{height:39px;border-radius:9px}
+details.params{border-radius:12px}
+footer{padding:26px 0 54px}
+
+/* ==========================================================================
+   REDESENHO PARA LARGURA ESTREITA
+   A ferramenta é usada num painel de ~700px. Tudo que só aparecia acima de
+   900px era invisível na prática. Agora a trilha é uma faixa própria, larga,
+   com barra de avanço — e a escala tipográfica cresce.
+   ======================================================================== */
+.trilha{display:flex;align-items:center;gap:0;position:relative;
+  background:var(--card);border-radius:14px;padding:14px 18px 16px;margin-top:22px;
+  box-shadow:var(--sh)}
+.trilha .et:not(.on):not(.ok){opacity:.45}
+.eb{width:27px;height:27px;font-size:12px}
+.el{font-size:12.5px;font-weight:650;white-space:normal;line-height:1.25}
+.tfill{position:absolute;left:18px;right:18px;bottom:0;height:3px;background:var(--line2);
+  border-radius:20px;overflow:hidden}
+.tfill i{display:block;height:100%;width:0;border-radius:20px;
+  background:linear-gradient(90deg,var(--brand),var(--brand-d));
+  transition:width .45s cubic-bezier(.4,0,.2,1)}
+@media(max-width:560px){ .trilha .el{font-size:11px} .trilha{padding:12px 14px 14px} }
+
+/* --- escala tipográfica maior: SaaS respira, não aperta ----------------- */
+body{font-size:14.5px}
+.card>h2{font-size:13.5px;font-weight:700;letter-spacing:-.01em;padding:20px 24px 0}
+.ihead h2{font-size:18px}
+.fld label{font-size:11.5px}
+input,select{height:42px;font-size:13.5px}
+.drop .big{font-size:16px}
+.drop .sub{font-size:12.5px}
+.vv{font-size:21px}
+.vt{font-size:13px}
+table{font-size:13px}
+td{padding:12px}
+
+/* --- cabeçalho do cartão com faixa de cor: dá âncora visual ------------- */
+.card>h2{position:relative}
+.card>h2::before{content:'';position:absolute;left:0;top:20px;width:3px;height:16px;
+  background:var(--brand);border-radius:0 3px 3px 0}
+.prevh h2::before,.ihead h2::before{display:none}
+
+/* --- a coluna dupla volta mais cedo, e empilha melhor ------------------- */
+@media(max-width:940px){
+  .cols{grid-template-columns:1fr;gap:20px}
+  .flexbox{margin-top:18px}
+}
+@media(max-width:760px){ .hgrid{grid-template-columns:repeat(2,1fr);gap:13px 14px} }
+
+/* --- barra de ação com mais presença ------------------------------------ */
+.acts{padding:18px 32px;gap:14px}
+@media(max-width:720px){ .acts{padding:16px} }
+.gen{padding:14px 28px;font-size:14px}
+
+/* --- rodapé discreto ---------------------------------------------------- */
+footer{font-size:12px}
+
+/* ==========================================================================
+   CAMPOS COM DEFINIÇÃO
+   O fundo afundado deixava o campo indistinguível do cartão. Branco com
+   borda visível diz "digite aqui" sem precisar de rótulo.
+   ======================================================================== */
+input,select{background:var(--card);border:1.5px solid var(--line);color:var(--ink);
+  box-shadow:0 1px 2px var(--sombra-fina)}
+input:hover:not(:disabled),select:hover{border-color:var(--line-forte);background:var(--card)}
+input:focus,select:focus{border-color:var(--brand);background:var(--card);
+  box-shadow:0 0 0 3.5px var(--brand-bg),0 1px 2px var(--sombra-fina)}
+input::placeholder{color:var(--ph)}
+input.ro{background:var(--line2);border-color:var(--line2);color:var(--soft)}
+input.auto{background:var(--brand-bg);border-color:var(--auto-line);color:var(--brand-d);
+  border-style:dashed}
+input.auto:focus{background:var(--card);color:var(--ink);border-style:solid}
+input.falta{border-color:var(--red);background:var(--red-bg);color:var(--red)}
+
+/* --- trilha compacta: informa sem ocupar meia tela --------------------- */
+.trilha{padding:11px 18px 13px;margin-top:20px;border-radius:12px;gap:6px}
+.trilha .et{flex:1;flex-direction:row;align-items:center;gap:9px;min-width:0}
+.trilha .et::after{content:'';flex:1;height:1.5px;background:var(--line);
+  border-radius:2px;min-width:18px;margin:0 4px}
+.trilha .et:last-of-type{flex:0 0 auto}
+.trilha .et:last-of-type::after{display:none}
+.eb{width:24px;height:24px;font-size:11.5px}
+.el{font-size:12px;white-space:nowrap}
+.tfill{left:0;right:0;bottom:0;height:3px;border-radius:0 0 12px 12px}
+
+/* --- cartões com borda fina: separa do fundo sem depender de sombra ---- */
+.card,.tw,.prev{border:1px solid var(--line)}
+.card>h2::before{top:21px;height:15px}
+
+/* --- rótulos de seção com mais presença -------------------------------- */
+.seplbl{color:var(--soft);font-size:10.5px;padding-top:14px}
+.fld label{color:var(--soft);font-weight:650}
+.fld label .h{color:var(--mute)}
+
+/* --- tabela mais legível ----------------------------------------------- */
+th{background:var(--sunk);color:var(--soft);font-size:10px;
+  box-shadow:inset 0 -1px 0 var(--line)}
+tbody tr:hover td{background:var(--sunk)}
+td.act,th.act{background:var(--brand-bg)}
+tr.tot td{background:var(--sunk)}
+
+/* --- painel escuro: contraste real ------------------------------------- */
+.flexbox{background:linear-gradient(158deg,var(--deep-2) 0%,var(--deep) 68%);
+  box-shadow:0 18px 38px -20px var(--sombra-forte)}
+.cs,.reg-demo{background:var(--deep)}
+
+/* --- área de envio ------------------------------------------------------ */
+.drop{background:var(--sunk);border:1.5px dashed var(--line-forte)}
+.drop:hover,.drop.over{background:var(--brand-bg);border-color:var(--brand)}
+.drop.loaded{background:var(--grn-bg);border-color:var(--ok-line);border-style:solid}
+
+/* --- parâmetros -------------------------------------------------------- */
+details.params{background:var(--sunk);border:1px solid var(--line)}
+details.params>summary:hover{background:var(--line2)}
+.descpanel{background:var(--sunk);border:1px solid var(--line)}
+.chip{border:1px solid var(--line)}
+
+/* --- barra de ação ----------------------------------------------------- */
+.acts{background:var(--acts-bg)}
+
+/* ==========================================================================
+   ESTADO INICIAL
+   Sem planilha, tudo que vem depois é ruído: campos vazios, tabela vazia,
+   painel escuro cheio de traços. A página passa a mostrar só a porta de
+   entrada, e o restante aparece quando há o que conferir.
+   ======================================================================== */
+.hero{display:none}
+body.vazio .hero{display:block;margin-bottom:20px}
+.hero h3{font-size:23px;font-weight:750;letter-spacing:-.03em;line-height:1.2;
+  margin-bottom:9px;max-width:22ch}
+.hero p{font-size:14px;color:var(--soft);line-height:1.6;max-width:56ch}
+.hero code{background:var(--brand-bg);color:var(--brand-d);font-weight:600}
+.herolist{list-style:none;margin-top:16px;display:grid;gap:8px}
+.herolist li{position:relative;padding-left:23px;font-size:13px;color:var(--soft);
+  line-height:1.5}
+.herolist li::before{content:'';position:absolute;left:2px;top:7px;width:7px;height:7px;
+  border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px var(--brand-bg)}
+.herolist b{color:var(--ink);font-weight:650}
+
+body.vazio #cardVersao,
+body.vazio #cardHdr,
+body.vazio #ihead,
+body.vazio #twrap,
+body.vazio #acts,
+body.vazio #prevBox{display:none}
+
+body.vazio .cols{grid-template-columns:1fr}
+body.vazio .drop{padding:34px 26px}
+body.vazio .card>h2{display:none}
+body.vazio .cbody{padding:30px 30px 30px}
+@media(max-width:640px){ body.vazio .cbody{padding:22px} .hero h3{font-size:19px} }
+
+/* a trilha some no estado inicial: não há progresso a mostrar ainda */
+body.vazio .trilha{display:none}
+
+/* ==========================================================================
+   BOTÃO DE TEMA
+   ======================================================================== */
+.tema{width:38px;height:38px;border-radius:11px;border:1.5px solid var(--line);
+  background:var(--card);color:var(--soft);cursor:pointer;display:grid;place-items:center;
+  padding:0;position:relative;flex:none;transition:border-color .18s,color .18s,
+  background .18s,transform .12s}
+.tema:hover{border-color:var(--brand);color:var(--brand-d);background:var(--brand-bg)}
+.tema:active{transform:scale(.94)}
+.tema svg{width:18px;height:18px;position:absolute;transition:opacity .28s,transform .38s}
+.tema .ts{opacity:0;transform:rotate(-60deg) scale(.5)}
+.tema .tl{opacity:1;transform:none}
+[data-tema="escuro"] .tema .ts{opacity:1;transform:none}
+[data-tema="escuro"] .tema .tl{opacity:0;transform:rotate(60deg) scale(.5)}
+.logo{filter:var(--logo-f);transition:filter .3s}
+html{transition:background .3s}
+body{transition:background-color .3s,color .3s}
+
+/* ==========================================================================
+   INTERAÇÕES
+   Resposta imediata a cada toque: o campo se ergue ao receber foco, o rótulo
+   acompanha, o botão afunda ao ser pressionado.
+   ======================================================================== */
+.fld{position:relative}
+.fld label{transition:color .2s}
+.fld:focus-within label{color:var(--brand-d)}
+.fld:focus-within label .h{color:var(--brand)}
+
+input,select,textarea{transition:border-color .18s,box-shadow .22s,background .18s,
+  transform .14s cubic-bezier(.16,1,.3,1)}
+input:focus,select:focus{transform:translateY(-1px)}
+
+/* traço que cresce do centro ao focar */
+.fld::after{content:'';position:absolute;left:50%;right:50%;bottom:0;height:2px;
+  background:var(--brand);border-radius:2px;opacity:0;
+  transition:left .26s cubic-bezier(.16,1,.3,1),right .26s cubic-bezier(.16,1,.3,1),opacity .2s}
+.fld:focus-within::after{left:14%;right:14%;opacity:.55}
+
+/* botões com afundamento e brilho */
+.gen,.gh,button.seg2-b{transition:background .18s,box-shadow .22s,transform .12s,
+  border-color .18s,color .18s}
+.gen:active:not(:disabled),.gh:active:not(:disabled){transform:translateY(2px) scale(.99)}
+.gh:hover:not(:disabled){border-color:var(--brand);color:var(--brand-d);
+  background:var(--brand-bg)}
+
+/* escolha da versão: eleva ao passar, marca ao escolher */
+.vopt{transition:border-color .18s,background .18s,transform .16s cubic-bezier(.16,1,.3,1),
+  box-shadow .22s}
+.vopt:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.vopt.on{box-shadow:0 6px 18px -8px var(--brand-glow)}
+.dot{transition:border-color .2s,background .2s,box-shadow .2s}
+
+/* área de envio pulsa de leve ao arrastar por cima */
+.drop{transition:background .2s,border-color .2s,transform .18s}
+.drop:hover{transform:translateY(-1px)}
+.drop.over{transform:scale(1.008)}
+
+/* linhas da tabela deslizam ao passar */
+tbody tr td{transition:background .14s}
+.dv i{transition:width .5s cubic-bezier(.16,1,.3,1)}
+
+/* fichas de desconto reagem */
+.chip{transition:transform .16s,box-shadow .18s,border-color .18s}
+.chip:hover{transform:translateY(-1.5px);border-color:var(--brand);
+  box-shadow:0 3px 10px -4px var(--brand-glow)}
+
+/* caixa de seleção com marca desenhada */
+.dchk input{appearance:none;width:17px;height:17px;border:1.5px solid var(--line-forte);
+  border-radius:5px;background:var(--card);cursor:pointer;position:relative;
+  transition:background .18s,border-color .18s}
+.dchk input:hover{border-color:var(--brand)}
+.dchk input:checked{background:var(--brand);border-color:var(--brand)}
+.dchk input:checked::after{content:'';position:absolute;left:5px;top:1.5px;width:4px;height:9px;
+  border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(43deg)}
+
+/* painel de parâmetros abre com o cursor já convidando */
+details.params>summary{transition:background .18s}
+.pchev{transition:transform .28s cubic-bezier(.16,1,.3,1)}
+
+/* trilha: o número recebe pulso ao virar o estágio atual */
+@media(prefers-reduced-motion:no-preference){
+  .et.on .eb{animation:pulso .5s cubic-bezier(.16,1,.3,1)}
+  @keyframes pulso{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:none}}
+}
+
+/* foco visível coerente em toda a página */
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
+
+/* --- regra de faturamento ---------------------------------------------- */
+.fatbox{margin-top:16px;background:var(--sunk);border:1px solid var(--line);
+  border-radius:12px;padding:14px 16px}
+.fatlbl{display:block;font-size:11px;font-weight:650;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--soft);margin-bottom:7px}
+.fatprev{margin-top:13px;display:grid;gap:8px}
+.fatlin{display:flex;align-items:baseline;gap:10px;background:var(--card);
+  border:1px solid var(--line);border-radius:9px;padding:10px 13px}
+.fatlin .fk{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--brand-d);
+  background:var(--brand-bg);border-radius:5px;padding:2px 7px;flex:none}
+.fatlin .fp{font-size:11.5px;color:var(--mute);flex:none}
+.fatlin .fv{font-family:var(--mono);font-size:14px;font-weight:600;margin-left:auto;
+  font-variant-numeric:tabular-nums}
+.fatsoma{font-size:11.5px;color:var(--mute);text-align:right;padding-right:3px}
+.fatsoma b{color:var(--ink);font-family:var(--mono)}
+
+.gh.feito{border-color:var(--grn);color:var(--grn);background:var(--grn-bg)}
+
+/* ==========================================================================
+   ACABAMENTO FINAL
+   ======================================================================== */
+.hico{width:15px;height:15px;color:var(--mute);flex:none;margin-right:-3px}
+.card>h2{gap:8px}
+
+/* cabeçalho do cartão com faixa que respira */
+.card>h2::before{width:3px;height:18px;top:19px;border-radius:0 4px 4px 0;
+  background:linear-gradient(180deg,var(--brand),var(--brand-d))}
+
+/* ritmo vertical mais generoso e consistente */
+.cbody{padding:20px 24px 24px}
+.hgrid{gap:16px 18px}
+.seplbl{padding-top:16px;letter-spacing:.13em}
+.seplbl:first-child{padding-top:2px}
+
+/* painel escuro: brilho sutil na borda superior, como vidro */
+.flexbox{position:relative;overflow:hidden}
+.flexbox::before{content:'';position:absolute;inset:0 0 auto;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)}
+.saldo-v{text-shadow:0 2px 20px rgba(0,0,0,.35)}
+
+/* barras do comparativo com brilho na ponta */
+.cmp-b i{position:relative}
+.cmp-b i.f::after{content:'';position:absolute;right:0;top:0;bottom:0;width:14px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.45));border-radius:20px}
+
+/* tabela: zebra discreta melhora a leitura em pedidos longos */
+tbody tr:nth-child(even) td{background:var(--sunk)}
+tbody tr:nth-child(even):hover td{background:var(--row-hover)}
+tbody tr:nth-child(even) td.act{background:var(--brand-bg)}
+th:first-child,td:first-child{padding-left:18px}
+th:last-child,td:last-child{padding-right:18px}
+
+/* botão principal com leve gradiente */
+.gen{background:linear-gradient(180deg,var(--brand),var(--brand-d));
+  box-shadow:0 2px 10px -2px var(--brand-glow),inset 0 1px 0 rgba(255,255,255,.28)}
+.gen:hover:not(:disabled){box-shadow:0 5px 18px -3px var(--brand-glow),
+  inset 0 1px 0 rgba(255,255,255,.35)}
+.gen:disabled{background:var(--line);box-shadow:none}
+
+/* seletor da regra de faturamento em destaque quando divide */
+.fatbox{transition:border-color .25s,background .25s}
+.fatbox:has(#regraFat:not([value="1"])){border-color:var(--brand)}
+.fatlin{transition:transform .16s,box-shadow .18s}
+.fatlin:hover{transform:translateX(2px);box-shadow:var(--sh)}
+
+/* área de envio com brilho ao arrastar */
+.drop.over{box-shadow:0 0 0 4px var(--brand-bg),0 10px 30px -12px var(--brand-glow)}
+
+/* mensagens com barra lateral, mais fáceis de distinguir de relance */
+.msg{border-left:3px solid transparent;padding-left:12px}
+.msg.info{border-left-color:var(--blu)}
+.msg.ok{border-left-color:var(--grn)}
+.msg.warn{border-left-color:var(--amb)}
+.msg.err,.msg.bad{border-left-color:var(--red)}
+
+/* rodapé mais leve */
+footer{border-top:1px solid var(--line);color:var(--mute);opacity:.9}
+
+/* --------------------------------------------------------- pé */
+footer{margin-top:34px;padding:22px 0 46px;font-size:11.5px;color:var(--mute);
+  line-height:1.65;border-top:1px solid var(--line);text-align:center}
+</style>
+</head>
+<body class="vazio">
+<header>
+  <div class="head-in">
+    <div class="brand">
+      <img class="logo" alt="Mr. Cook" src="data:image/png;base64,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">
+      <span class="risco"></span>
+      <h1>Gerador EDI</h1>
+      <span class="tag">Pedido CIGAM · tabelas 14 / 196</span><span class="ver" title="use este carimbo para saber qual cópia está aberta">06/08/2026 · 18h19</span></div>
+    <button class="tema" id="btnTema" type="button" onclick="trocaTema()"
+      aria-label="Alternar tema" title="Alternar tema claro e escuro">
+      <svg class="ts" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/>
+        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+      </svg>
+      <svg class="tl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.5 14.5A8.6 8.6 0 0 1 9.5 3.5a8.6 8.6 0 1 0 11 11z"/>
+      </svg>
+    </button>
+    <div class="head-note">Planilha de pedido → arquivo <code>.txt</code> posicional</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="trilha" id="trilha" aria-label="Progresso">
+    <div class="et on" data-e="1"><span class="eb">1</span><span class="el">Planilha</span></div>
+    <div class="et" data-e="2"><span class="eb">2</span><span class="el">Conferência</span></div>
+    <div class="et" data-e="3"><span class="eb">3</span><span class="el">Arquivo</span></div>
+    <div class="tfill"><i id="tfill"></i></div>
+  </nav>
+  <div class="cols">
+    <div class="card">
+      <h2><span class="n">1</span><svg class="hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg> Planilha do pedido</h2>
+      <div class="cbody">
+        <div class="hero" id="hero">
+          <h3>Converta a planilha do pedido no arquivo do CIGAM</h3>
+          <p>Leia os itens, confira o saldo Flex e gere o TXT posicional — registro
+             <code>P</code> com 1.420 colunas e <code>I</code> com 1.172, em Windows-1252.</p>
+          <ul class="herolist">
+            <li><b>Modelo EDI, modelo CSSB</b> ou qualquer planilha com colunas nomeadas</li>
+            <li>Representante, comissão e condição de pagamento <b>preenchidos da planilha</b></li>
+            <li>Nada sai da sua máquina — o arquivo é montado aqui no navegador</li>
+          </ul>
+        </div>
+        <div id="drop" class="drop">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+            <path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="M9.5 14.5 12 12l2.5 2.5"/>
+          </svg>
+          <div><div class="big">Arraste a planilha aqui</div>
+            <div class="sub">ou clique para escolher · modelo EDI, modelo CSSB ou qualquer planilha com colunas nomeadas</div></div>
+        </div>
+        <input id="file" type="file" accept=".xlsx,.xls" class="hidden">
+        <div id="loadMsg" class="msg" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <div class="card" id="cardVersao">
+      <h2><span class="n">2</span><svg class="hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M20 8h-5M20 8v5"/></svg> Versão a exportar e saldo Flex</h2>
+      <div class="cbody">
+        <div class="vsel">
+          <div class="vopt on" id="optOrig" data-v="orig">
+            <div class="vt"><span class="dot"></span>Pedido original</div>
+            <div class="vv" id="vvOrig">R$ 0,00</div>
+            <div class="vs">preços de tabela negociados</div>
+          </div>
+          <div class="vopt" id="optFlex" data-v="flex">
+            <div class="vt"><span class="dot"></span>Pedido Flex</div>
+            <div class="vv" id="vvFlex">R$ 0,00</div>
+            <div class="vs">preços ajustados na negociação</div>
+          </div>
+        </div>
+        <div class="fatbox">
+          <label class="fatlbl">Faturamento</label>
+          <select id="regraFat" onchange="mudaRegra()">
+            <option value="1">1 · 100% — um único arquivo</option>
+            <option value="2">2 · 50 / 50 — dois arquivos</option>
+            <option value="3">3 · 30 / 70 — dois arquivos</option>
+          </select>
+          <div class="msg" id="fatNota" style="margin-top:9px"></div>
+          <div class="fatprev hidden" id="fatPrev"></div>
+        </div>
+        <div class="flexbox">
+          <div class="fhead"><b>Análise Flex</b><span class="badge neu" id="flexBadge">sem dados</span></div>
+
+          <div class="cmp" id="cmpBox">
+            <div class="cmp-l">
+              <span class="cmp-k">Original</span>
+              <span class="cmp-b"><i id="barOrig"></i></span>
+              <span class="cmp-v" id="fTotOrig">—</span>
+            </div>
+            <div class="cmp-l">
+              <span class="cmp-k">Negociado</span>
+              <span class="cmp-b"><i id="barFlex"></i></span>
+              <span class="cmp-v" id="fTotFlex">—</span>
+            </div>
+          </div>
+
+          <div class="saldo" id="fSaldoRow">
+            <div class="saldo-k">Saldo Flex</div>
+            <div class="saldo-v" id="fSaldo">—</div>
+            <div class="saldo-p" id="fPct">—</div>
+          </div>
+
+          <div class="frow"><span>IPI da versão escolhida</span><span id="fIpi">—</span></div>
+          <div class="fvazio" id="fVazio">
+            As duas barras acima ficam na mesma escala: a distância entre elas
+            <b>é</b> o saldo Flex. Carregue a planilha para vê-las.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="card hidden" id="cardMap" style="margin-top:20px">
+    <h2 style="color:var(--blu)">Colunas encontradas na planilha</h2>
+    <div class="cbody">
+      <div id="mapMsg" class="msg info" style="margin-bottom:14px"></div>
+      <div class="hgrid" style="grid-template-columns:repeat(2,1fr);margin-bottom:16px">
+        <div class="fld"><label>Aba da planilha</label>
+          <select id="mapAba" onchange="trocaAba()"></select></div>
+        <div class="fld"><label>Linha do cabeçalho <span class="h">nº</span></label>
+          <input id="mapLin" type="number" min="1" onchange="trocaLinha()"></div>
+      </div>
+      <div class="seplbl" style="margin-bottom:10px">De onde vem cada campo do EDI</div>
+      <div class="hgrid" id="mapGrid"></div>
+      <div id="mapPrev" style="margin-top:18px"></div>
+    </div>
+  </div>
+
+  <div class="card" id="cardHdr" style="margin-top:20px">
+    <h2><span class="n">3</span><svg class="hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h8"/></svg> Cabeçalho do pedido</h2>
+    <div class="cbody">
+      <div id="hdrMsg" class="msg info" style="margin-bottom:14px"></div>
+
+      <div class="hgrid">
+        <div class="seplbl">Deste pedido</div>
+        <div class="fld" style="grid-column:1/-1">
+          <label>Número do pedido <span class="h">o CIGAM atribui na importação</span></label>
+          <input id="pedido" readonly tabindex="-1" class="ro">
+        </div>
+        <div class="fld"><label>Cliente <i class="req" title="obrigatório"></i> <span class="h">6</span></label><input id="cliente" maxlength="6" placeholder="001028"></div>
+        <div class="fld"><label>Cobrança <span class="h">6</span></label><input id="cobranca" maxlength="6" placeholder="igual ao cliente"></div>
+        <div class="fld"><label>Representante <span class="h">6</span></label><input id="representante" maxlength="6" placeholder="001011"></div>
+        <div class="fld"><label>Cond. pagamento <span class="h">3</span></label><input id="condPag" maxlength="3" placeholder="212"></div>
+        <div class="fld"><label>Comissão CR <span class="h">% — vem da planilha</span></label><input id="comissao" maxlength="6" placeholder="0,00"></div>
+        <div class="fld"><label>Frete <span class="h">1 FOB · 2 e 3 CIF</span></label><input id="freteOrig" maxlength="1" placeholder="" oninput="mostraFrete()"></div>
+        <div class="fld"><label>Data do pedido <span class="h">DDMMAA</span></label><input id="dataPedido" maxlength="6" placeholder="280726"></div>
+        <div class="fld"><label>Ordem de compra <span class="h">12</span></label><input id="ordemCompra" maxlength="12" placeholder=""></div>
+        <div class="fld"><label>Prazo de entrega <span class="h">DDMMAA</span></label><input id="prazoEntrega" maxlength="6" placeholder="280726"></div>
+        <div class="fld"><label>Prazo programado <span class="h">DDMMAA</span></label><input id="prazoProg" maxlength="6" placeholder="280726"></div>
+        <div class="fld" style="grid-column:1/-1"><div class="msg" id="freteNota"></div></div>
+        <div class="fld hidden" style="grid-column:1/-1" id="descBox">
+          <label>Descontos da planilha <span class="h">multiplicam-se, não se somam</span></label>
+          <div class="descpanel">
+            <div class="descrow"><span class="dsk">Descontos em cascata</span>
+              <span class="dsv" id="descLista"></span></div>
+            <div class="descrow"><span class="dsk">Desconto efetivo</span>
+              <span class="dsv"><b id="descEfetivo">—</b>
+              <span class="dsn">a soma simples daria <span id="descSoma">—</span></span></span></div>
+            <label class="dchk"><input type="checkbox" id="descEnviar" onchange="ready()">
+              <span>Enviar os percentuais no EDI — <b>só marque se o preço unitário for o de
+              tabela</b>, senão o CIGAM aplica o desconto de novo sobre o preço já líquido.</span></label>
+          </div>
+        </div>
+        <div class="fld" style="grid-column:1/-1">
+          <label>Observação <span class="h">200</span></label>
+          <input id="observacao" maxlength="200" placeholder="">
+        </div>
+      </div>
+
+      <details id="parBox" class="params">
+        <summary>
+          <span class="ptit">Parâmetros do CIGAM</span>
+          <span class="psub" id="parResumo">—</span>
+          <span class="pchev">▾</span>
+        </summary>
+        <div class="autoaviso" id="autoAviso">
+          <span><b>Valores sugeridos</b> a partir de um pedido que o CIGAM aceitou.
+          Confira com quem administra o ERP — depois de confirmados, ficam salvos.</span>
+          <button type="button" onclick="confirmaAuto()">Confirmar todos</button>
+        </div>
+        <div class="hgrid" style="margin-top:6px">
+          <div class="seplbl">Operação e unidade</div>
+          <div class="fld"><label>Tipo de operação <span class="h">vazio — o CIGAM aplica a regra fiscal</span></label><input id="tipoOper" maxlength="5" placeholder=""></div>
+          <div class="fld"><label>Unidade de negócio <i class="req" title="obrigatório"></i> <span class="h">3</span></label><input id="unidNeg" maxlength="3" value="001" class="auto"></div>
+          <div class="fld"><label>UF da un. negócio <span class="h">2</span></label><input id="ufUnidNeg" maxlength="2" value="SC" class="auto"></div>
+          <div class="fld"><label>Portador <span class="h">3</span></label><input id="portador" maxlength="3" value="G01" class="auto"></div>
+
+          <div class="seplbl">Padrões dos itens</div>
+          <div class="fld"><label>Conta gerencial <span class="h">25</span></label><input id="contaGer" maxlength="25" value="10.01.01" class="auto"></div>
+          <div class="fld"><label>Tabela de preço <span class="h">6</span></label><input id="tabPreco" maxlength="6" value="001" class="auto"></div>
+          <div class="fld"><label>Mercado <span class="h">2</span></label><input id="mercado" maxlength="2" value="01" class="auto"></div>
+          <div class="fld"><label>Un. medida padrão <span class="h">3</span></label><input id="unidMed" maxlength="3" value="UN" class="auto"></div>
+
+          <div class="seplbl">Situações e controles</div>
+          <div class="fld"><label>Situação pedido <i class="req" title="obrigatório no layout do CIGAM"></i> <span class="h">A = aberto</span></label><input id="situacao" maxlength="1" value="A" class="auto"></div>
+          <div class="fld"><label>Espécie item <i class="req" title="obrigatório no layout do CIGAM"></i> <span class="h">R = revenda</span></label><input id="especie" maxlength="1" value="R" class="auto"></div>
+          <div class="fld"><label>Situação item <i class="req" title="obrigatório no layout do CIGAM"></i> <span class="h">A = aberto</span></label><input id="situItem" maxlength="1" value="A" class="auto"></div>
+          <div class="fld"><label>Controle pedido <span class="h">estágio do pedido no fluxo</span></label><input id="controlePed" maxlength="2" value="16" class="auto"></div>
+          <div class="fld"><label>Controle item <i class="req" title="obrigatório no layout do CIGAM"></i> <span class="h">2</span></label><input id="controleItem" maxlength="2" value="15" class="auto"></div>
+          <div class="fld"><label>Centro de controle <span class="h">acompanha o controle do pedido</span></label><input id="centroCtrl" maxlength="2" value="16" class="auto"></div>
+          <div class="fld"><label>Centro de armazenagem <span class="h">4</span></label><input id="centroArm" maxlength="4" value="001" class="auto"></div>
+          <div class="fld"><label>Frete quando a planilha traz 1 <span class="h">FOB</span></label>
+            <select id="freteFOB" onchange="mostraFrete()"><option value="">— não enviar —</option>
+            <option value="1">1 · Emitente (CIF)</option>
+            <option value="2" selected>2 · Destinatário (FOB)</option>
+            <option value="3">3 · EXW</option>
+            <option value="4">4 · FCA</option>
+            <option value="5">5 · FAS</option>
+            <option value="6">6 · CFR</option>
+            <option value="7">7 · CPT</option>
+            <option value="8">8 · CIP</option>
+            <option value="9">9 · DAP</option>
+            <option value="C">C · DPU</option>
+            <option value="D">D · DDP</option>
+            <option value="E">E · Terceiros</option>
+            <option value="F">F · Sem Frete</option>
+            <option value="G">G · Próprio (CIF)</option>
+            <option value="H">H · Próprio (FOB)</option></select></div>
+          <div class="fld"><label>Frete quando a planilha traz 2 ou 3 <span class="h">CIF</span></label>
+            <select id="freteCIF" onchange="mostraFrete()"><option value="">— não enviar —</option>
+            <option value="1" selected>1 · Emitente (CIF)</option>
+            <option value="2">2 · Destinatário (FOB)</option>
+            <option value="3">3 · EXW</option>
+            <option value="4">4 · FCA</option>
+            <option value="5">5 · FAS</option>
+            <option value="6">6 · CFR</option>
+            <option value="7">7 · CPT</option>
+            <option value="8">8 · CIP</option>
+            <option value="9">9 · DAP</option>
+            <option value="C">C · DPU</option>
+            <option value="D">D · DDP</option>
+            <option value="E">E · Terceiros</option>
+            <option value="F">F · Sem Frete</option>
+            <option value="G">G · Próprio (CIF)</option>
+            <option value="H">H · Próprio (FOB)</option></select></div>
+          <div class="fld"><label>Dígitos do código do material <span class="h">deixe vazio para usar como está</span></label><input id="digitosCod" maxlength="2" placeholder="6"></div>
+        </div>
+        <div class="pnote">Esses valores vêm da instalação do CIGAM e raramente mudam entre
+          pedidos. Ficam salvos no navegador.</div>
+      </details>
+    </div>
+  </div>
+  </div>
+
+  <div class="ihead" id="ihead">
+    <h2>Itens do pedido</h2>
+    <span class="cnt" id="cnt">nenhum carregado</span>
+  </div>
+  <div class="tw" id="twrap">
+    <table>
+      <thead><tr>
+        <th>Seq</th><th>Código</th><th>Descrição</th><th>UM</th><th class="num">Qtd</th>
+        <th class="num" id="thPO">Preço orig.</th><th class="num" id="thTO">Total orig.</th>
+        <th class="num" id="thPF">Preço Flex</th><th class="num" id="thTF">Total Flex</th>
+        <th class="num" title="débito à esquerda, crédito à direita">Saldo</th><th class="num">% Flex</th><th class="num">IPI R$</th>
+      </tr></thead>
+      <tbody id="tb"><tr><td colspan="12" class="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>
+        </svg>
+        <b>Nenhum item ainda</b>
+        <span>Envie a planilha do pedido no passo 1 e os itens aparecem aqui,
+          com o saldo Flex calculado linha a linha.</span>
+      </td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="acts" id="acts">
+    <button id="genBtn" class="gen" disabled>Gerar arquivo EDI</button>
+    <button id="dlBtn" class="gh" disabled>Baixar .txt</button>
+    <button id="dlBtn2" class="gh hidden" disabled>Baixar parcela B</button>
+    <div id="genMsg" class="msg"></div>
+  </div>
+
+  <div id="prevBox" class="prev">
+    <div class="prevh">
+      <h2>Registro posicional</h2>
+      <span class="li" id="li"></span>
+      <span style="flex:1"></span>
+      <div class="seg2 hidden" id="segParte">
+        <button id="pA" class="on" onclick="mostraParte(0)">Parcela A</button>
+        <button id="pB" onclick="mostraParte(1)">Parcela B</button>
+      </div>
+      <div class="seg2">
+        <button id="vwReg" class="on" onclick="modoPrev('regua')">Régua</button>
+        <button id="vwTxt" onclick="modoPrev('texto')">Texto puro</button>
+      </div>
+    </div>
+    <div class="campo-bar" id="campoBar">
+      Passe o cursor sobre o registro para identificar cada campo.
+    </div>
+    <div class="reg-demo" id="regDemo" aria-hidden="true">
+      <div class="tick">         ·········+·········+·········+·········+·········|</div>
+      <div><span class="fx pre">P</span> <span class="fx pre">000151&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> <span class="fx pre">6102A</span> <span class="fx pre">300726</span> <span class="fx">&nbsp;</span> <span class="fx">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> <span class="fx pre">001028</span></div>
+      <div class="dica">Assim que você gerar o arquivo, cada campo aparece aqui delimitado
+        pelas colunas que ocupa no layout do CIGAM — com o número da coluna na régua acima.
+        Sublinhado laranja marca o que foi preenchido.</div>
+    </div>
+    <div class="cs" id="prevRegua"></div>
+    <div class="cs hidden" id="prevTexto"><pre class="edi" id="pre"></pre></div>
+  </div>
+
+  <footer>
+    Layout posicional CIGAM — numéricos à direita com zeros, alfanuméricos à esquerda com brancos, sem pontos ou vírgulas.
+    Registro <code>P</code> (14-Pedido, 1420 col) e <code>I</code> (196-ItemPedido, 1172 col), saída Latin-1 com CRLF.<br>
+    O cabeçalho fica salvo no navegador entre usos. Na rotina de importação, <b>desmarque</b> “Buscar código do pedido do TXT” — o número do pedido é o sequencial do CIGAM.
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+const LEN_P=1420, LEN_I=1172;
+let ITEMS=[], EDI="", VERSAO="orig", FMT="";
+
+/* ---------- formatação posicional ---------- */
+function padNum(v,w,dec){
+  let n=Math.round((Number(v)||0)*Math.pow(10,dec));
+  if(n<0)n=0;
+  let s=String(n);
+  if(s.length>w)s=s.slice(-w);
+  return s.padStart(w,'0');
+}
+function padAlfa(v,w){
+  let s=(v==null?'':String(v));
+  if(s.length>w)s=s.slice(0,w);
+  return s.padEnd(w,' ');
+}
+function place(buf,pos,s){ for(let i=0;i<s.length;i++) buf[pos-1+i]=s[i]; }
+
+/* ---------- utilidades ---------- */
+const norm=s=>String(s==null?'':s).toLowerCase().normalize('NFD')
+  .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+const num=v=>{ const n=Number(v); return isFinite(n)?n:0; };
+const money=v=>'R$ '+(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=v=>((Number(v)||0)*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+function ddmmaa(v){
+  if(v==null||v==='')return '';
+  if(v instanceof Date){
+    const p=n=>String(n).padStart(2,'0');
+    return p(v.getDate())+p(v.getMonth()+1)+String(v.getFullYear()).slice(-2);
+  }
+  const s=String(v).replace(/\D/g,'');
+  if(s.length===8) return s.slice(0,2)+s.slice(2,4)+s.slice(6,8); // DDMMYYYY
+  if(s.length===6) return s;
+  return '';
+}
+function hoje(){ const d=new Date(),p=n=>String(n).padStart(2,'0');
+  return p(d.getDate())+p(d.getMonth()+1)+String(d.getFullYear()).slice(-2); }
+function limpaDesc(s){
+  return String(s==null?'':s).replace(/⚡[^⚡]*⚡/g,'').replace(/\u00a0/g,' ')
+    .replace(/\s+/g,' ').trim();
+}
+
+/* ---------- persistência do cabeçalho ---------- */
+const HF=['pedido','dataPedido','tipoOper','ordemCompra','cliente','cobranca','representante',
+  'condPag','unidNeg','ufUnidNeg','prazoEntrega','prazoProg','contaGer','tabPreco','mercado',
+  'unidMed','portador','situacao','especie','situItem','controlePed','controleItem','observacao'];
+const CFG_V=9;   /* muda quando um padrão de parâmetro é revisado */
+function saveH(){ const o={_v:CFG_V, _tema:temaAtual()}; HF.forEach(f=>o[f]=el(f).value);
+  try{ window.name='EDICFG:'+JSON.stringify(o); }catch(e){} }
+function loadH(){ try{ if(window.name&&window.name.startsWith('EDICFG:')){
+  const o=JSON.parse(window.name.slice(7));
+  /* Parâmetros revisados nesta versão: o valor salvo antigo é descartado para
+     não reintroduzir um padrão que sabemos estar errado. */
+  if(o._tema) aplicaTema(o._tema);
+  const revisados = (o._v||1) < CFG_V
+    ? ['controlePed','centroCtrl','especie','situItem','situacao','tipoOper',
+       'freteFOB','freteCIF'] : [];
+  HF.forEach(f=>{ if(o[f]!=null && o[f]!=='' && revisados.indexOf(f)<0){
+    el(f).value=o[f]; el(f).classList.remove('auto'); } });
+  if(!document.querySelectorAll('input.auto').length) el('autoAviso').classList.add('hidden');
+  } }catch(e){} }
+const el=id=>document.getElementById(id);
+const val=id=>el(id).value.trim();
+HF.forEach(f=>el(f).addEventListener('input',()=>{ el(f).classList.remove('auto'); saveH(); ready(); }));
+
+
+/* Grade em dois formatos: valores brutos (para cálculo) e texto exibido
+   (para códigos, onde a máscara do Excel carrega os zeros à esquerda). */
+function gradeDupla(ws){
+  return {
+    raw: XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}),
+    fmt: XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:null})
+  };
+}
+
+/* Devolve o código como aparece na planilha, recuperando os zeros à esquerda
+   que o valor numérico perdeu. Só aceita o texto formatado quando ele é o
+   mesmo número com zeros na frente — nunca inventa dígito. */
+function codigoDe(bruto, exibido, minimo){
+  if(bruto===null||bruto===undefined||bruto==='') return '';
+  let b=String(bruto).trim();
+  if(exibido!==null&&exibido!==undefined){
+    const f=String(exibido).trim();
+    if(/^\d+$/.test(f) && /^\d+$/.test(b) && f.length>b.length &&
+       f.replace(/^0+/,'')===b.replace(/^0+/,'')) b=f;
+  }
+  /* Rede de segurança: se a planilha também tiver perdido os zeros, o operador
+     informa quantos dígitos o código tem no CIGAM. */
+  const n=Number(minimo||0);
+  if(n>0 && /^\d+$/.test(b) && b.length<n) b=b.padStart(n,'0');
+  return b;
+}
+
+/* ---------- upload ---------- */
+const drop=el('drop'), fi=el('file');
+drop.addEventListener('click',()=>fi.click());
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>{ if(e.dataTransfer.files.length) load(e.dataTransfer.files[0]); });
+fi.addEventListener('change',e=>{ if(e.target.files.length) load(e.target.files[0]); });
+
+function say(box,type,txt){ const m=el(box); m.className='msg show '+type; m.innerHTML=txt; }
+
+
+/* ===========================================================================
+   Leitura de planilha em layout desconhecido.
+   Em vez de exigir as abas Itens ou Ped, varre o arquivo, procura a tabela de
+   itens pelos nomes das colunas e deixa o operador corrigir o que ficou errado.
+   ========================================================================= */
+const CAMPOS_MAP=[
+ {k:'codigo',   rot:'Código do material', req:true,  syn:['codigodomaterial','codigomaterial','codigoproduto','codprod','codigo','cod','material','item','sku','referencia','ref']},
+ {k:'descricao',rot:'Descrição',          req:false, syn:['descricao','descricaodoproduto','descricaoproduto','desc','nome','especificacao','denominacao']},
+ {k:'um',       rot:'Unidade de medida',  req:false, syn:['um','unidade','unid','unidademedida','unidadedemedida','medida','embalagem']},
+ {k:'qtd',      rot:'Quantidade',         req:true,  syn:['quantidade','qtd','qtde','quant','qt','quantidadefinal']},
+ {k:'precoFlex',rot:'Preço unitário',     req:true,  syn:['precounitflex','precoflex','preconegociado','precoliquido','precoliq','precounitario','precounit','valorunitario','valorunit','precovenda','preco','punit','vlunit']},
+ {k:'precoOrig',rot:'Preço original',     req:false, syn:['precooriginal','precounitoriginal','precotabela','precodetabela','precolista','precocheio','precobruto']},
+ {k:'totalFlex',rot:'Total do item',      req:false, syn:['totalflex','totalnegociado','totalitem','valortotal','total']},
+ {k:'totalOrig',rot:'Total original',     req:false, syn:['totaloriginal','totaltabela','totalbruto']},
+ {k:'ipiPct',   rot:'IPI em percentual',  req:false, syn:['ipi','ipipct','ipiperc','percentualipi','percipi','aliquotaipi','aliqipi']},
+ {k:'ipiFlex',  rot:'Valor do IPI',       req:false, syn:['valoripi','ipirs','ipivalor','ipirflex','ipiflex','vlipi']}
+];
+let DET=null;   /* {abas, aba, lin, cab, mapa, grade} */
+
+function grade(wb,aba){
+  const g=gradeDupla(wb.Sheets[aba]);
+  g.raw.fmt=g.fmt;          /* o texto exibido viaja junto com a grade */
+  return g.raw;
+}
+
+/* Devolve todos os campos que o rotulo poderia ser, do mais para o menos provavel.
+   Rotulos ambiguos existem: "Produto" pode ser codigo ou descricao. Quem decide e
+   mapeiaLinha, que fica com o primeiro candidato ainda livre. */
+function casa(rotulo){
+  const n=norm(rotulo);
+  if(!n) return [];
+  const exatos=[], contidos=[];
+  for(const c of CAMPOS_MAP){
+    if(c.syn.indexOf(n)>=0){ exatos.push(c.k); continue; }
+    for(const s of c.syn)
+      if(s.length>=4 && (n.indexOf(s)>=0 || s.indexOf(n)>=0)){ contidos.push(c.k); break; }
+  }
+  return exatos.concat(contidos);
+}
+
+function mapeiaLinha(cab){
+  const mapa={};
+  /* duas passadas: primeiro quem tem correspondencia exata, depois o resto.
+     Assim "Referencia" leva o codigo antes de "Produto" tentar. */
+  for(const soExato of [true,false]){
+    (cab||[]).forEach((v,i)=>{
+      if(Object.values(mapa).indexOf(i)>=0) return;      /* coluna ja usada */
+      const n=norm(v);
+      if(!n) return;
+      for(const k of casa(v)){
+        const c=CAMPOS_MAP.find(x=>x.k===k);
+        if(soExato && c.syn.indexOf(n)<0) continue;
+        if(mapa[k]===undefined){ mapa[k]=i; return; }
+      }
+    });
+  }
+  return mapa;
+}
+
+/* quantas linhas abaixo do cabecalho parecem item de verdade */
+function contaItens(g,lin,mapa){
+  if(mapa.codigo===undefined) return 0;
+  let n=0;
+  for(let r=lin+1;r<g.length;r++){
+    const x=g[r]||[], cod=x[mapa.codigo];
+    if(cod==null||String(cod).trim()===''||cod===0) continue;
+    if(mapa.qtd!==undefined && num(x[mapa.qtd])<=0) continue;
+    n++;
+  }
+  return n;
+}
+
+function detectar(wb){
+  let melhor=null;
+  for(const aba of wb.SheetNames){
+    const g=grade(wb,aba);
+    const teto=Math.min(g.length,40);
+    for(let lin=0;lin<teto;lin++){
+      const cab=g[lin]||[];
+      if(cab.filter(v=>v!=null&&String(v).trim()!=='').length<2) continue;
+      const mapa=mapeiaLinha(cab);
+      const achados=Object.keys(mapa).length;
+      if(achados<2) continue;
+      const itens=contaItens(g,lin,mapa);
+      if(!itens) continue;
+      const obrig=CAMPOS_MAP.filter(c=>c.req&&mapa[c.k]!==undefined).length;
+      const nota=obrig*1000+achados*50+Math.min(itens,200);
+      if(!melhor||nota>melhor.nota) melhor={nota:nota,aba:aba,lin:lin,cab:cab,mapa:mapa,grade:g};
+    }
+  }
+  if(!melhor){   /* nada reconhecido: abre a primeira aba para mapeamento manual */
+    const aba=wb.SheetNames[0], g=grade(wb,aba);
+    melhor={nota:0,aba:aba,lin:0,cab:g[0]||[],mapa:{},grade:g};
+  }
+  melhor.abas=wb.SheetNames;
+  melhor.wb=wb;
+  return melhor;
+}
+
+const colLetra=i=>{ let s=''; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s;
+  i=Math.floor((i-1)/26); } return s; };
+
+function renderMapa(){
+  const cab=DET.cab||[];
+  let opcoes='<option value="">— não usar —</option>';
+  cab.forEach((v,i)=>{
+    const rot=(v==null||String(v).trim()==='')?'(sem título)':String(v).trim();
+    opcoes+='<option value="'+i+'">'+colLetra(i)+' · '+escapa(rot)+'</option>';
+  });
+  let html='';
+  for(const c of CAMPOS_MAP){
+    const sel=DET.mapa[c.k];
+    html+='<div class="fld"><label>'+c.rot+(c.req?' <span class="h">obrigatório</span>':'')+
+      '</label><select data-k="'+c.k+'" onchange="trocaCampo(this)">'+
+      opcoes.replace('value="'+sel+'"','value="'+sel+'" selected')+'</select></div>';
+  }
+  el('mapGrid').innerHTML=html;
+
+  el('mapAba').innerHTML=DET.abas.map(a=>'<option'+(a===DET.aba?' selected':'')+'>'+
+    escapa(a)+'</option>').join('');
+  el('mapLin').value=DET.lin+1;
+
+  /* previa das tres primeiras linhas reconhecidas */
+  const usados=CAMPOS_MAP.filter(c=>DET.mapa[c.k]!==undefined);
+  let prev='<table class="prev"><thead><tr>'+
+    usados.map(c=>'<th>'+c.rot+'</th>').join('')+'</tr></thead><tbody>';
+  let n=0;
+  for(let r=DET.lin+1;r<DET.grade.length&&n<3;r++){
+    const x=DET.grade[r]||[], fx=(DET.grade.fmt&&DET.grade.fmt[r])||[];
+    const cod=codigoDe(x[DET.mapa.codigo], fx[DET.mapa.codigo], val('digitosCod'));
+    if(cod===''||cod==='0') continue;
+    prev+='<tr>'+usados.map(c=>'<td>'+escapa(
+      c.k==='codigo' ? cod : (x[DET.mapa[c.k]]==null?'—':x[DET.mapa[c.k]]))+
+      '</td>').join('')+'</tr>';
+    n++;
+  }
+  prev+='</tbody></table>';
+  el('mapPrev').innerHTML = n ? '<div class="seplbl" style="margin-bottom:8px">'+
+    'Primeiras linhas lidas</div>'+prev : '';
+
+  const faltam=CAMPOS_MAP.filter(c=>c.req&&DET.mapa[c.k]===undefined);
+  if(faltam.length) say('mapMsg','warn','Escolha a coluna de <b>'+
+    faltam.map(c=>c.rot.toLowerCase()).join('</b>, <b>')+'</b> para poder gerar o arquivo.');
+  else say('mapMsg','ok','Aba <b>'+escapa(DET.aba)+'</b>, cabeçalho na linha <b>'+(DET.lin+1)+
+    '</b>. Confira as colunas e ajuste se alguma ficou errada.');
+}
+
+const escapa=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function trocaCampo(sel){
+  const k=sel.dataset.k;
+  if(sel.value==='') delete DET.mapa[k]; else DET.mapa[k]=Number(sel.value);
+  lerGenerico(); renderMapa(); render(); mostraRef(); ready();
+}
+function trocaAba(){
+  DET.aba=el('mapAba').value;
+  DET.grade=grade(DET.wb,DET.aba);
+  DET.cab=DET.grade[DET.lin]||[];
+  DET.mapa=mapeiaLinha(DET.cab);
+  lerGenerico(); renderMapa(); render(); mostraRef(); ready();
+}
+function trocaLinha(){
+  DET.lin=Math.max(0,Number(el('mapLin').value||1)-1);
+  DET.cab=DET.grade[DET.lin]||[];
+  DET.mapa=mapeiaLinha(DET.cab);
+  lerGenerico(); renderMapa(); render(); mostraRef(); ready();
+}
+
+function lerGenerico(){
+  const m=DET.mapa, g=DET.grade;
+  ITEMS=[];
+  if(m.codigo===undefined) return;
+  for(let r=DET.lin+1;r<g.length;r++){
+    const x=g[r]||[];
+    const fx=(g.fmt&&g.fmt[r])||[];
+    const cod=codigoDe(x[m.codigo], fx[m.codigo], val('digitosCod'));
+    if(cod===''||cod==='0') continue;
+    const desc=m.descricao!==undefined?limpaDesc(x[m.descricao]):'';
+    if(/^em branco$/i.test(String(desc).trim())) continue;
+    const qtd=m.qtd!==undefined?num(x[m.qtd]):0;
+    if(m.qtd!==undefined&&qtd<=0) continue;
+
+    const pF=m.precoFlex!==undefined?num(x[m.precoFlex]):0;
+    const pO=m.precoOrig!==undefined?num(x[m.precoOrig]):pF;
+    const tF=m.totalFlex!==undefined?num(x[m.totalFlex]):r2(qtd*pF);
+    const tO=m.totalOrig!==undefined?num(x[m.totalOrig]):r2(qtd*pO);
+    const ipiV=m.ipiFlex!==undefined?num(x[m.ipiFlex]):0;
+
+    ITEMS.push({
+      codigo:cod,
+      descricao:desc||'',
+      um:m.um!==undefined?String(x[m.um]==null?'':x[m.um]).trim():'',
+      qtd:qFinal, precoOrig:pO, totalOrig:tO, precoFlex:pF, totalFlex:tF,
+      ipiPct:m.ipiPct!==undefined?num(x[m.ipiPct]):0, ipiOrig:ipiV, ipiFlex:ipiV,
+      erro:(!desc)||pF<=0
+    });
+  }
+}
+
+function load(file){
+  if(!/\.xlsx?$/i.test(file.name)){ say('loadMsg','err','Arquivo inválido — envie um .xlsx'); return; }
+  const rd=new FileReader();
+  rd.onload=ev=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',cellDates:true});
+      const names=wb.SheetNames;
+      let info='';
+      if(names.includes('Itens')){ FMT='EDI'; lerModeloEDI(wb); info='modelo EDI'; }
+      else if(names.includes('Ped')){ FMT='CSSB'; lerModeloCSSB(wb); info='modelo CSSB'; }
+      else {
+        FMT='LIVRE';
+        DET=detectar(wb);
+        lerGenerico();
+        renderMapa();
+        el('cardMap').classList.remove('hidden');
+        info='layout livre · aba '+DET.aba;
+        say('hdrMsg','info','Planilha em layout não catalogado. Confira as colunas detectadas acima '+
+          'e preencha o cabeçalho.');
+      }
+      if(FMT!=='LIVRE') el('cardMap').classList.add('hidden');
+
+      document.body.classList.remove('vazio');
+      etapa(2);
+      drop.classList.add('loaded');
+      drop.innerHTML='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" '+
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/>'+
+        '</svg><div><div class="fname">'+file.name+
+        '</div><div class="fmeta">'+info+' · '+ITEMS.length+' item(ns)</div></div>';
+
+      const semCod=ITEMS.filter(i=>i.erro).length;
+      if(!ITEMS.length) say('loadMsg','warn','Nenhum item preenchido encontrado na planilha.');
+      else if(semCod) say('loadMsg','warn',ITEMS.length+' item(ns) carregado(s), <b>'+semCod+
+        ' sem descrição ou sem preço</b> — confira as linhas destacadas antes de gerar.');
+      else say('loadMsg','ok',ITEMS.length+' item(ns) carregado(s).');
+
+      render(); mostraRef(); ready();
+    }catch(err){ say('loadMsg','err','Erro ao ler: '+err.message); console.error(err); }
+  };
+  rd.readAsArrayBuffer(file);
+}
+
+/* ---------- leitura: modelo EDI novo ---------- */
+function lerModeloEDI(wb){
+  // cabeçalho pela aba Pedido, casando o rótulo da coluna B com o valor da coluna C
+  const wp=wb.Sheets['Pedido'];
+  if(wp){
+    const rows=XLSX.utils.sheet_to_json(wp,{header:1,raw:true,defval:null});
+    const MAP={
+      numerodopedido:'pedido', datadopedido:'dataPedido', tipodeoperacao:'tipoOper',
+      unidadedenegocio:'unidNeg', ufdaunidadedenegocio:'ufUnidNeg',
+      cliente:'cliente', cobranca:'cobranca', representante:'representante',
+      condicaodepagamento:'condPag', portador:'portador', situacaodopedido:'situacao',
+      prazodeentrega:'prazoEntrega', prazoprogramado:'prazoProg',
+      ordemdecompra:'ordemCompra', observacao:'observacao',
+      contagerencial:'contaGer', tabeladepreco:'tabPreco', mercado:'mercado',
+      unidadedemedidapadrao:'unidMed', especiedoitem:'especie', situacaodoitem:'situItem',
+      controledopedido:'controlePed', controledoitem:'controleItem'
+    };
+    const DATAS={dataPedido:1,prazoEntrega:1,prazoProg:1};
+    let achou=0;
+    rows.forEach(r=>{
+      if(!r) return;
+      const k=MAP[norm(r[1])];
+      if(!k) return;
+      let v=r[2];
+      if(v==null||v==='') return;
+      v = DATAS[k] ? ddmmaa(v) : String(v).trim();
+      if(v===''){ return; }
+      el(k).value=v; el(k).classList.add('auto'); achou++;
+      // versão escolhida na planilha
+    });
+    // versão do pedido
+    rows.forEach(r=>{
+      if(r && norm(r[1])==='versaodopedido' && r[2]){
+        setVersao(norm(r[2])==='flex'?'flex':'orig');
+      }
+    });
+    if(achou) say('hdrMsg','info','<b>'+achou+' campo(s)</b> preenchidos a partir da aba "Pedido" da planilha — destacados em azul. Você pode ajustar qualquer um.');
+  }
+
+  // itens — colunas detectadas pelo nome do cabeçalho
+  const wi=wb.Sheets['Itens'];
+  const gi=gradeDupla(wi); const rows=gi.raw;
+  const K=mapCols(rows[0]);
+  ITEMS=[];
+  for(let r=1;r<rows.length;r++){
+    const x=rows[r]||[];
+    const get=k=>K[k]==null?null:x[K[k]];
+    const cod=codigoDe(get('codigo'), (gi.fmt[r]||[])[K['codigo']], val('digitosCod'));
+    if(cod==null||String(cod).trim()===''||cod===0) continue;
+    const desc=limpaDesc(get('descricao'));
+    const qtd=num(get('qtd'));
+    if(qtd<=0) continue;
+    const pO=num(get('precoOrig'));
+    const tO=num(get('totalOrig'))||Math.round(qtd*pO*100)/100;
+    const rawF=get('precoFlex');
+    const pF=(rawF==null||rawF==='')?pO:num(rawF);
+    const tF=num(get('totalFlex'))||Math.round(qtd*pF*100)/100;
+    const ipiP=num(get('ipiPct'));
+    ITEMS.push({
+      codigo:cod, descricao:desc,
+      um:(get('um')?String(get('um')).trim():''), qtd:qtd,
+      precoOrig:pO, totalOrig:tO, precoFlex:pF, totalFlex:tF,
+      ipiPct:ipiP,
+      ipiOrig:num(get('ipiOrig'))||Math.round(tO*ipiP)/100,
+      ipiFlex:num(get('ipiFlex'))||Math.round(tF*ipiP)/100,
+      erro: !desc || pO<=0
+    });
+  }
+}
+
+/* colunas da aba Itens localizadas pelo nome, para o layout não depender da ordem */
+function mapCols(head){
+  const SYN={
+    codigo:['codigodomaterial','codigo','codigomaterial','material'],
+    descricao:['descricao'],
+    um:['um','unidade','unidademedida','unidadedemedida'],
+    qtd:['quantidade','qtd'],
+    precoOrig:['precounitoriginal','precounitarioriginal','precoliqoriginal','precooriginal'],
+    totalOrig:['totaloriginal'],
+    precoFlex:['precounitflex','precounitarioflex','precoliqflex','precoflex'],
+    totalFlex:['totalflex'],
+    ipiPct:['ipi'],
+    ipiOrig:['ipiroriginal'],
+    ipiFlex:['ipirflex']
+  };
+  const m={};
+  (head||[]).forEach((h,i)=>{
+    const n=norm(h);
+    if(!n) return;
+    for(const k in SYN) if(m[k]===undefined && SYN[k].indexOf(n)>=0) m[k]=i;
+  });
+  return m;
+}
+
+/* ---------- leitura: modelo CSSB (abas Ped / PedFlex) ---------- */
+
+/* Células do cabeçalho no modelo CSSB (linha do Excel − 1, coluna A = 0).
+   Origem conferida em docs/MAPPING_REPORT.md. */
+const CEL_CSSB={
+  representante:[109,0],   // A110
+  dr:[109,3],              // D110
+  cr:[109,5],              // F110
+  condPag:[8,3],           // D9
+  tipoVenda:[1,6],         // G2
+  numPedido:[2,5],         // F3
+  ordemCompra:[2,8],       // I3
+  previsao:[2,12],         // M3
+  cnpj:[4,1],              // B5
+  razao:[3,6],             // G4
+  comprador:[9,2],         // C10
+  observacao:[10,2],       // C11
+  descontos:[5,[1,2,3,4,5]], // B6..F6, aplicados em cascata
+  faturamento:[2,14],       // O3 — 1 = 100% · 2 = 50/50 · 3 = 30/70
+  frete:[8,11]              // L9 — 1 = FOB · 2 = CIF Sul/SP · 3 = CIF CO/SE
+};
+
+/* Percentual pode vir como 0,05 (fração) ou 5 (já em pontos). */
+function pontos(v){
+  const n=num(v);
+  return n>0 && n<1 ? n*100 : n;
+}
+
+function lerCabecalhoCSSB(ped, fmt){
+  const g=(k)=>{ const [r,c]=CEL_CSSB[k]; return (ped[r]||[])[c]; };
+  /* Códigos com zero à esquerda (001011) são guardados como número pelo Excel.
+     O texto exibido preserva a máscara — mesma regra usada no código do material. */
+  const gcod=(k)=>{ const [r,c]=CEL_CSSB[k];
+    return codigoDe((ped[r]||[])[c], ((fmt&&fmt[r])||[])[c]); };
+  /* O campo Faturamento fica mesclado em O3:P3 — se a âncora vier vazia,
+     tenta a coluna seguinte antes de desistir. */
+  const fatCel=(()=>{ const [r,c]=CEL_CSSB.faturamento; const l=ped[r]||[];
+    const v = (l[c]!=null && String(l[c]).trim()!=='') ? l[c] : l[c+1];
+    return String(v==null?'':v).trim(); })();
+
+  const H={
+    faturamento: fatCel,
+    frete: g('frete'),
+    representante: gcod('representante'),
+    dr: pontos(g('dr')),
+    cr: pontos(g('cr')),
+    condPag: gcod('condPag'),
+    numPedido: gcod('numPedido'),
+    ordemCompra: gcod('ordemCompra'),
+    comprador: g('comprador'),
+    observacao: g('observacao'),
+    razao: g('razao'),
+    cnpj: g('cnpj'),
+    descontos: CEL_CSSB.descontos[1]
+      .map(c=>pontos((ped[CEL_CSSB.descontos[0]]||[])[c]))
+      .filter(x=>x>0)
+  };
+  /* Desconto efetivo da cascata: nunca é a soma simples das parcelas. */
+  H.descontoEfetivo = H.descontos.length
+    ? Math.round((1 - H.descontos.reduce((a,d)=>a*(1-d/100),1)) * 10000)/100 : 0;
+  return H;
+}
+
+/* Preenche na tela o que veio da planilha, sem sobrescrever o que já
+   estiver digitado. */
+/* A planilha usa 1 = FOB, 2 = CIF Sul/SP, 3 = CIF CO/SE. O EDI tem um único
+   caractere no campo 49. O de-para fica visível na tela porque o código que o
+   CIGAM espera varia por instalação. */
+function freteEdi(cod){
+  const m={'1':val('freteFOB')||'', '2':val('freteCIF')||'', '3':val('freteCIF')||''};
+  return m[String(cod||'').trim()] || '';
+}
+
+function aplicaCabecalho(H){
+  const cf=el('freteOrig');
+  if(cf && H.frete!=null && String(H.frete).trim()!==''){
+    cf.value=String(H.frete).trim();
+    if(typeof mostraFrete==='function') mostraFrete();
+  }
+  /* Regra de faturamento vinda da planilha (Ped!O3). */
+  const sel=el('regraFat');
+  if(sel){
+    if(REGRAS[H.faturamento]){
+      sel.value=H.faturamento;
+      FAT_ORIGEM='planilha';
+    } else if(H.faturamento){
+      FAT_ORIGEM='invalido:'+H.faturamento;
+    } else {
+      FAT_ORIGEM='ausente';
+    }
+    if(typeof mudaRegra==='function') setTimeout(mudaRegra,0);
+  }
+  const por=[['representante',H.representante],['condPag',H.condPag],
+             ['comissao',H.cr],['ordemCompra',H.ordemCompra],
+             ['comprador',H.comprador],['observacao',H.observacao]];
+  for(const [id,v] of por){
+    const c=el(id);
+    if(!c || v===null || v===undefined || String(v).trim()==='') continue;
+    if(c.value && !c.classList.contains('auto')) continue;
+    c.value = (id==='comissao') ? String(v).replace('.',',') : String(v).trim();
+    c.classList.remove('auto');
+  }
+  DESC_PLAN=H;
+  mostraDescontos(H);
+}
+
+let DESC_PLAN=null, FAT_ORIGEM='';
+
+function mostraDescontos(H){
+  const box=el('descBox');
+  if(!box) return;
+  if(!H || !H.descontos.length){ box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  el('descLista').innerHTML = H.descontos.map(d=>'<span class="chip">'+
+    d.toString().replace('.',',')+'%</span>').join('<span class="x">×</span>');
+  el('descEfetivo').textContent = String(H.descontoEfetivo).replace('.',',')+'%';
+  el('descSoma').textContent = String(Math.round(H.descontos.reduce((a,b)=>a+b,0)*100)/100)
+    .replace('.',',')+'%';
+}
+
+function lerModeloCSSB(wb){
+  const R0=13; // linha 14 do Excel
+  const C={COD:0,DESC:1,MV:8,CX:9,QTD:10,PTAB:11,PLIQ:12,PTOT:14,IPIP:16,IPIV:17};
+  const gp=gradeDupla(wb.Sheets['Ped']); const ped=gp.raw;
+  const pfx=wb.Sheets['PedFlex']
+    ? XLSX.utils.sheet_to_json(wb.Sheets['PedFlex'],{header:1,raw:true,defval:null}) : null;
+
+  /* A aba Flex é a fonte oficial do negociado: ela traz original e Flex lado a
+     lado, com o saldo já calculado. Colunas conferidas na planilha:
+     A código · C MV · D/E/F qtd, preço e total ORIGINAIS ·
+     G/H/I/J caixas, qtd, preço e total FLEX · K saldo · L percentual.
+     A linha 3 da aba Flex corresponde à linha 14 da aba Ped — daí o passo 11. */
+  const CF={COD:0,MV:2,QTDO:3,PLIQO:4,PTOTO:5,CX:6,QTDF:7,PLIQF:8,PTOTF:9,SALDO:10};
+  const FLEX_OFF=11;
+  const flx=wb.Sheets['Flex']
+    ? XLSX.utils.sheet_to_json(wb.Sheets['Flex'],{header:1,raw:true,defval:null}) : null;
+  let origem='';
+
+  ITEMS=[]; let temFlex=false;
+  for(let r=R0;r<ped.length;r++){
+    const x=ped[r]||[];
+    const cod=codigoDe(x[C.COD], (gp.fmt[r]||[])[C.COD], val('digitosCod'));
+    const desc=x[C.DESC];
+    if(cod==null||cod===''||cod===0) continue;
+    if(desc==null||String(desc).trim()===''||String(desc).trim()==='Em Branco') continue;
+    const qtd=num(x[C.QTD]);
+    if(qtd<=0) continue;
+
+    let qFinal=qtd;
+    let pO=num(x[C.PLIQ]), tO=num(x[C.PTOT]);
+    let pF=pO, tF=tO, ipiF=num(x[C.IPIV]);
+
+    /* 1ª escolha: aba Flex, que é onde a planilha calcula o saldo. */
+    let achouFlex=false;
+    if(flx){
+      const f=flx[r-FLEX_OFF]||[];
+      const codF=String(f[CF.COD]==null?'':f[CF.COD]).trim().replace(/^0+/,'');
+      if(codF && codF===String(cod).replace(/^0+/,'')){
+        const po=num(f[CF.PLIQO]), pf=num(f[CF.PLIQF]);
+        const qf=num(f[CF.QTDF])||qtd;
+        if(po>0){
+          qFinal=qf;
+          pO=po; tO=num(f[CF.PTOTO])||Math.round(qf*po*100)/100;
+          pF=pf>0?pf:po;
+          tF=num(f[CF.PTOTF])||Math.round(qf*pF*100)/100;
+          achouFlex=true; origem='Flex';
+        }
+      }
+    }
+    /* 2ª escolha: aba PedFlex, quando a Flex não bate. */
+    if(!achouFlex && pfx){
+      const y=pfx[r]||[];
+      if(y[C.COD]!=null && String(y[C.COD])===String(cod)){
+        const pp=num(y[C.PLIQ]);
+        if(pp>0){ pF=pp; tF=num(y[C.PTOT])||Math.round(qtd*pp*100)/100;
+                  ipiF=num(y[C.IPIV]); origem=origem||'PedFlex'; }
+      }
+    }
+    if(pfx){                       /* o IPI negociado vive na PedFlex */
+      const y=pfx[r]||[];
+      if(y[C.COD]!=null && String(y[C.COD])===String(cod)) ipiF=num(y[C.IPIV])||ipiF;
+    }
+    if(Math.abs(pF-pO)>0.0001) temFlex=true;
+    ITEMS.push({
+      codigo:cod, descricao:limpaDesc(desc), um:'',
+      qtd:qFinal, precoOrig:pO, totalOrig:tO,
+      precoFlex:pF, totalFlex:tF,
+      ipiPct:num(x[C.IPIP]), ipiOrig:num(x[C.IPIV]), ipiFlex:ipiF, erro:false
+    });
+  }
+  aplicaCabecalho(lerCabecalhoCSSB(ped, gp.fmt));
+  if(!flx && !pfx)
+    say('hdrMsg','warn','Esta planilha não tem as abas "Flex" nem "PedFlex" — a versão '+
+      'negociada fica igual à original.');
+  else if(!temFlex)
+    say('hdrMsg','info','Os preços negociados são iguais aos originais nesta planilha — '+
+      'saldo Flex zerado. Preencha o cabeçalho abaixo.');
+  else
+    say('hdrMsg','ok','Preços negociados lidos da aba <b>'+(origem||'PedFlex')+'</b>. '+
+      'Preencha o cabeçalho abaixo.');
+}
+
+/* ---------- totais e Flex ---------- */
+function totais(){
+  let mO=0,mF=0,iO=0,iF=0;
+  ITEMS.forEach(i=>{ mO+=i.totalOrig; mF+=i.totalFlex; iO+=i.ipiOrig; iF+=i.ipiFlex; });
+  const saldo=mF-mO;
+  return {mO:r2(mO), mF:r2(mF), iO:r2(iO), iF:r2(iF), saldo:r2(saldo),
+          pct: mO===0?0:saldo/mO};
+}
+const r2=v=>Math.round((Number(v)||0)*100)/100;
+
+function setVersao(v){
+  try{ if(typeof mudaRegra==='function' && ITEMS.length) setTimeout(mudaRegra,0); }catch(e){}
+  VERSAO=v;
+  el('optOrig').classList.toggle('on',v==='orig');
+  el('optFlex').classList.toggle('on',v==='flex');
+  ['thPO','thTO'].forEach(id=>el(id).classList.toggle('act',v==='orig'));
+  ['thPF','thTF'].forEach(id=>el(id).classList.toggle('act',v==='flex'));
+  render(); mostraRef(); ready();
+  el('dlBtn').disabled=true; el('prevBox').classList.add('hidden');
+}
+el('optOrig').addEventListener('click',()=>setVersao('orig'));
+el('optFlex').addEventListener('click',()=>setVersao('flex'));
+
+/* ---------- render ---------- */
+/* Barra que diverge do zero: crédito à direita, débito à esquerda.
+   O saldo Flex é grandeza com sinal — a posição em relação ao zero é a leitura. */
+let ESCALA=0;
+function barra(v){
+  if(!ESCALA || Math.abs(v)<0.005) return '';
+  const w=Math.max(2,Math.min(50,Math.abs(v)/ESCALA*50));
+  return '<span class="dv"><i class="'+(v>0?'p':'n')+'" style="width:'+w+'%"></i></span> ';
+}
+
+function render(){
+  ESCALA=ITEMS.reduce((m,i)=>Math.max(m,Math.abs(
+    (VERSAO==='orig'?0:i.totalFlex-i.totalOrig))),0);
+  const tb=el('tb');
+  if(!ITEMS.length){
+    tb.innerHTML='<tr><td colspan="12" class="empty">Carregue uma planilha para ver os itens</td></tr>';
+    el('cnt').textContent='nenhum carregado';
+    ['vvOrig','vvFlex'].forEach(i=>el(i).textContent='R$ 0,00');
+    ['fTotOrig','fTotFlex','fSaldo','fPct','fIpi'].forEach(i=>el(i).textContent='—');
+    el('barOrig').style.width='0'; el('barFlex').style.width='0';
+    el('fSaldoRow').className='saldo';
+    el('flexBadge').className='badge neu'; el('flexBadge').textContent='sem dados';
+    return;
+  }
+  const t=totais();
+  const oA=VERSAO==='orig'?' act':'', fA=VERSAO==='flex'?' act':'';
+  let h='';
+  ITEMS.forEach((it,n)=>{
+    const s=r2(it.totalFlex-it.totalOrig);
+    const p=it.totalOrig===0?0:s/it.totalOrig;
+    const sc=s>0.004?'pos':(s<-0.004?'neg':'');
+    h+='<tr'+(it.erro?' class="bad"':'')+'>'+
+      '<td>'+String(n+1).padStart(5,'0')+'</td>'+
+      '<td>'+it.codigo+'</td>'+
+      '<td class="d">'+(it.descricao||'—')+'</td>'+
+      '<td>'+(it.um||val('unidMed')||'UN')+'</td>'+
+      '<td class="num">'+it.qtd.toLocaleString('pt-BR')+'</td>'+
+      '<td class="num'+oA+'">'+money(it.precoOrig)+'</td>'+
+      '<td class="num'+oA+'">'+money(it.totalOrig)+'</td>'+
+      '<td class="num'+fA+'">'+money(it.precoFlex)+'</td>'+
+      '<td class="num'+fA+'">'+money(it.totalFlex)+'</td>'+
+      '<td class="num '+sc+'">'+barra(s)+money(s)+'</td>'+
+      '<td class="num '+sc+'">'+pct(p)+'</td>'+
+      '<td class="num">'+money(VERSAO==='orig'?it.ipiOrig:it.ipiFlex)+'</td></tr>';
+  });
+  const sc=t.saldo>0.004?'pos':(t.saldo<-0.004?'neg':'');
+  h+='<tr class="tot"><td colspan="5">TOTAIS</td>'+
+     '<td class="num'+oA+'"></td><td class="num'+oA+'">'+money(t.mO)+'</td>'+
+     '<td class="num'+fA+'"></td><td class="num'+fA+'">'+money(t.mF)+'</td>'+
+     '<td class="num '+sc+'">'+money(t.saldo)+'</td>'+
+     '<td class="num '+sc+'">'+pct(t.pct)+'</td>'+
+     '<td class="num">'+money(VERSAO==='orig'?t.iO:t.iF)+'</td></tr>';
+  tb.innerHTML=h;
+
+  const mer=VERSAO==='orig'?t.mO:t.mF, ipi=VERSAO==='orig'?t.iO:t.iF;
+  el('cnt').textContent=ITEMS.length+' item(ns) · exportando '+
+    (VERSAO==='orig'?'ORIGINAL':'FLEX')+' · mercadoria '+money(mer)+
+    ' + IPI '+money(ipi)+' = '+money(mer+ipi);
+
+  el('vvOrig').textContent=money(t.mO);
+  el('vvFlex').textContent=money(t.mF);
+  el('fTotOrig').textContent=money(t.mO);
+  el('fTotFlex').textContent=money(t.mF);
+  el('fSaldo').textContent=money(t.saldo);
+  el('fPct').textContent=pct(t.pct);
+  el('fIpi').textContent=money(ipi);
+  el('fSaldoRow').className='saldo '+sc;
+  /* barras na mesma escala: a diferenca entre elas e o saldo, visivel sem ler numero */
+  const topo=Math.max(t.mO,t.mF,0.01);
+  el('barOrig').style.width=(t.mO/topo*100)+'%';
+  el('barFlex').style.width=(t.mF/topo*100)+'%';
+  el('barFlex').className='f';
+
+  const b=el('flexBadge');
+  if(Math.abs(t.saldo)<0.005){ b.className='badge neu'; b.textContent='FLEX NEUTRO'; }
+  else if(t.saldo<0){ b.className='badge neg'; b.textContent='FLEX NEGATIVO'; }
+  else { b.className='badge pos'; b.textContent='FLEX POSITIVO'; }
+}
+
+/* ---------- validação ---------- */
+/* Campos sem os quais o CIGAM recusaria o arquivo, com o erro que ele devolveria. */
+const EXIGIDOS=[
+  {id:'cliente',  rot:'Cliente',            erro:'10'},
+  {id:'unidNeg',  rot:'Unidade de negócio', erro:'22'}
+];
+
+function ready(){
+  const faltando=[];
+  for(const c of EXIGIDOS) if(!val(c.id)) faltando.push(c);
+
+  /* marca em vermelho o que esta vazio, limpa o que foi preenchido */
+  for(const c of EXIGIDOS){
+    const campo=el(c.id);
+    if(campo) campo.classList.toggle('falta', faltando.some(f=>f.id===c.id));
+  }
+
+  resumoParams();
+  alertaParams(faltando);
+
+  const ok = faltando.length===0 && ITEMS.length>0;
+  el('genBtn').disabled=!ok;
+  if(!ok){ el('dlBtn').disabled=true;
+           const b2=el('dlBtn2'); if(b2){ b2.disabled=true; b2.classList.add('hidden'); } }
+
+  if(!ITEMS.length){
+    el('genBtn').disabled=true;
+    say('genMsg','info','Carregue uma planilha para começar.');
+    return;
+  }
+  if(ok) say('genMsg','ok','Pronto para gerar.');
+  else say('genMsg','warn','Falta preencher no cabeçalho: <b>'+
+    faltando.map(f=>f.rot+(f.erro?' (erro '+f.erro+' no CIGAM)':'')).join('</b>, <b>')+
+    '</b>. Os campos estão marcados em vermelho.');
+}
+
+
+/* O número do pedido é sempre atribuído pelo CIGAM na importação. O arquivo leva
+   uma referência automática no campo 1, igual no registro P e nos itens, apenas
+   para mantê-los ligados durante a leitura, e a mesma referência no campo 73
+   PedidoExterno. Nada disso é digitado.
+   Exige "Buscar código do pedido do TXT" DESMARCADA na rotina do CIGAM. */
+function mostraRef(){
+  const c=el('pedido');
+  if(c) c.value=refPedido()+'  (referência — o CIGAM substitui pelo sequencial dele)';
+}
+
+function refPedido(){
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  return 'T'+p(d.getDate())+p(d.getMonth()+1)+String(d.getFullYear()).slice(-2)+
+         p(d.getHours())+p(d.getMinutes());
+}
+
+
+
+
+/* Campos de parametrizacao mostrados no resumo do painel recolhido. */
+const RESUMO_PAR=[['unidNeg','un'],['ufUnidNeg','uf'],['tipoOper','oper'],
+  ['controlePed','controle'],['controleItem','ctrl item'],['especie','esp']];
+
+function resumoParams(){
+  const partes=RESUMO_PAR.filter(([id])=>val(id)).map(([id,rot])=>rot+' '+val(id));
+  el('parResumo').textContent = partes.length ? partes.join(' · ')
+    : 'nada preenchido — abra para configurar';
+}
+
+/* Abre o painel sozinho quando falta algo obrigatorio dentro dele. */
+function alertaParams(faltando){
+  const box=el('parBox');
+  if(!box) return;
+  const dentro=faltando.some(f=>['tipoOper','unidNeg'].indexOf(f.id)>=0);
+  box.classList.toggle('alerta', dentro);
+  if(dentro) box.open=true;
+}
+
+
+/* Mapa dos campos que o gerador escreve: [registro, coluna inicial, tamanho,
+   nome, número no layout]. Extraído das próprias chamadas place() do build. */
+const CAMPOS_EDI=[["P",3,12,"Pedido",1],["P",16,5,"TipoOperacao",2],["P",22,6,"DataPedido",3],["P",42,6,"Cliente",6],["P",49,6,"Cobranca",7],["P",56,6,"Representante",8],["P",69,13,"ValorEncargoFinanc",10],["P",137,15,"TotalPedido",16],["P",255,3,"Portador",26],["P",265,5,"ItensNoPedido",28],["P",346,2,"Mercado",38],["P",1008,12,"PedidoExterno",73],["P",271,15,"TotalDeMercadoria",29],["P",287,6,"PrazoEntrega",30],["P",294,6,"PrazoProgramado",31],["P",340,1,"Situacao",36],["P",412,13,"ValorIPI",48],["P",439,12,"OrdemDeCompra",51],["P",452,251,"Observacao",52],["P",827,3,"CondicaoPagamento",56],["P",951,3,"UnidadeDeNegocio",65],["P",1174,2,"Controle",94],["P",1177,15,"BaseICMS",95],["P",1193,15,"BaseIPI",96],["P",1255,15,"TotalFaturado",102],["P",1271,15,"TotalServicos",103],["P",1392,2,"UF",113],["I",3,12,"Pedido",1],["I",16,6,"DataItem",2],["I",23,20,"CodigoMaterial",3],["I",47,14,"Quantidade",5],["I",62,14,"QuantidadeSaldo",6],["I",77,1,"Especie",7],["I",79,15,"PrecoUnitario",8],["I",138,201,"Descricao",13],["I",340,6,"Cliente",14],["I",349,1,"Situacao",16],["I",351,6,"PrazoEntrega",17],["I",393,5,"Sequencia",21],["I",403,5,"TipoOperacao",23],["I",423,25,"ContaGerencial",26],["I",451,5,"PercentualIPI",28],["I",506,2,"Mercado",37],["I",516,6,"TabelaPreco",39],["I",640,6,"PrazoProgramado",49],["I",712,3,"UnidadeDeNegocio",58],["I",827,3,"UnidadeMedida",71],["I",847,13,"TotalItemLiquido",74],["I",895,13,"ValorIPI",80],["I",1142,2,"Controle",106]];
+let PREV_MODO='regua', PREV_LINHAS=[];
+
+function modoPrev(m){
+  PREV_MODO=m;
+  el('vwReg').classList.toggle('on', m==='regua');
+  el('vwTxt').classList.toggle('on', m==='texto');
+  el('prevRegua').classList.toggle('hidden', m!=='regua');
+  el('prevTexto').classList.toggle('hidden', m==='regua');
+}
+
+function reguaTicks(largura){
+  let t='';
+  for(let c=1;c<=largura;c++) t += c%50===0 ? '|' : c%10===0 ? '+' : '·';
+  let n='';
+  for(let c=1;c<=largura;c++){
+    if(c%50===0){ const s=String(c); n=n.slice(0,Math.max(0,n.length-s.length+1))+s; }
+    else n+=' ';
+  }
+  return '<span class="tick">'+n+'</span><span class="tick">'+t+'</span>';
+}
+
+function desenhaRegua(linhas){
+  PREV_LINHAS=linhas;
+  const larguras={P:1420,I:1172};
+  let html='';
+  linhas.forEach((linha,idx)=>{
+    const rec=linha[0];
+    const meus=CAMPOS_EDI.filter(c=>c[0]===rec).sort((a,b)=>a[1]-b[1]);
+    html+='<span class="lbl">'+(rec==='P'?'Registro P · cabeçalho do pedido'
+      :'Registro I · item '+idx)+' · '+linha.length+' colunas</span>';
+    html+=reguaTicks(larguras[rec]||linha.length);
+    let corpo='', cur=1;
+    for(const [,ini,tam,nome,num] of meus){
+      if(ini>cur) corpo+=esc(linha.slice(cur-1,ini-1));
+      const bruto=linha.slice(ini-1,ini-1+tam);
+      const preenchido=bruto.trim()!=='' && !/^0+$/.test(bruto.trim());
+      corpo+='<span class="f'+(preenchido?' pre':'')+'" data-i="'+idx+'" data-n="'+
+        esc(nome)+'" data-num="'+num+'" data-s="'+ini+'" data-t="'+tam+'">'+esc(bruto)+'</span>';
+      cur=ini+tam;
+    }
+    if(cur<=linha.length) corpo+=esc(linha.slice(cur-1));
+    html+='<span class="row">'+corpo+'</span>';
+  });
+  const box=el('prevRegua');
+  box.className='cs reg';
+  box.innerHTML=html;
+}
+
+/* identifica o campo sob o cursor */
+document.addEventListener('mouseover', ev=>{
+  const alvo=ev.target;
+  if(!alvo.classList || !alvo.classList.contains('f')) return;
+  /* o exemplo da régua usa a mesma aparência, mas não descreve campo algum */
+  if(alvo.dataset.n===undefined || alvo.dataset.i===undefined) return;
+  const linhaAlvo=PREV_LINHAS[Number(alvo.dataset.i)];
+  if(typeof linhaAlvo!=='string') return;
+  document.querySelectorAll('.reg .f.on').forEach(x=>x.classList.remove('on'));
+  alvo.classList.add('on');
+  const linha=linhaAlvo;
+  const ini=Number(alvo.dataset.s), tam=Number(alvo.dataset.t);
+  const bruto=linha.slice(ini-1,ini-1+tam);
+  const limpo=bruto.trim();
+  el('campoBar').innerHTML='campo <b>'+alvo.dataset.num+' '+esc(alvo.dataset.n)+
+    '</b> · colunas <b>'+ini+'–'+(ini+tam-1)+'</b> · <b>'+tam+'</b> caracteres · valor '+
+    (limpo?'<b>'+esc(JSON.stringify(bruto))+'</b>':'<span class="vazio">em branco</span>');
+});
+
+
+/* Tira a marca de "sugerido" de todos os parâmetros de uma vez. */
+function confirmaAuto(){
+  document.querySelectorAll('input.auto').forEach(c=>c.classList.remove('auto'));
+  el('autoAviso').classList.add('hidden');
+  saveH(); ready();
+}
+
+
+/* Move a trilha de progresso. 1 planilha · 2 conferência · 3 arquivo. */
+function etapa(n){
+  const barra=el('tfill');
+  if(barra) barra.style.width=({1:'12%',2:'56%',3:'100%'}[n]||'12%');
+  document.querySelectorAll('#trilha .et').forEach(e=>{
+    const i=Number(e.dataset.e);
+    e.classList.toggle('ok', i<n);
+    e.classList.toggle('on', i===n);
+  });
+}
+
+
+/* Tema claro/escuro. A escolha viaja junto com o restante da configuração. */
+function aplicaTema(t){
+  document.documentElement.setAttribute('data-tema', t==='escuro'?'escuro':'claro');
+}
+function trocaTema(){
+  const atual=document.documentElement.getAttribute('data-tema')==='escuro'?'escuro':'claro';
+  const novo=atual==='escuro'?'claro':'escuro';
+  aplicaTema(novo);
+  try{ saveH(); }catch(e){}
+}
+function temaAtual(){
+  return document.documentElement.getAttribute('data-tema')==='escuro'?'escuro':'claro';
+}
+
+
+let ARQUIVOS=[], PARTE_VIS=0;
+
+/* Prévia dos valores por parcela, antes de gerar. */
+/* Tabela de fretes do CIGAM. Atenção à inversão: na planilha 1 é FOB, mas no
+   CIGAM o FOB é o código 2 (Destinatário). O 1 do CIGAM é CIF (Emitente). */
+const FRETE_CIGAM={'1':'Emitente (CIF)','2':'Destinatário (FOB)','3':'EXW','4':'FCA',
+  '5':'FAS','6':'CFR','7':'CPT','8':'CIP','9':'DAP','C':'DPU','D':'DDP','E':'Terceiros',
+  'F':'Sem Frete','G':'Próprio (CIF)','H':'Próprio (FOB)'};
+
+function mostraFrete(){
+  const n=el('freteNota'); if(!n) return;
+  const cod=val('freteOrig'), env=freteEdi(cod);
+  if(!cod){ n.className='msg'; n.innerHTML=''; return; }
+  const nome = cod==='1' ? 'FOB' : (cod==='2'||cod==='3') ? 'CIF' : 'código '+esc(cod);
+  if(env){ n.className='msg ok';
+    n.innerHTML='Planilha <b>'+esc(cod)+'</b> ('+nome+') → EDI leva <b>'+esc(env)+
+      ' · '+esc(FRETE_CIGAM[env]||'?')+'</b> na coluna 426.'; }
+  else { n.className='msg info';
+    n.innerHTML='Frete <b>'+nome+'</b> — coluna 426 em branco, o CIGAM usa o cadastro '+
+      'do cliente. Escolha o código nos parâmetros para enviar.'; }
+}
+
+function mudaRegra(){
+  const R=regraAtual(), box=el('fatPrev');
+  const nota=el('fatNota');
+  if(nota){
+    if(FAT_ORIGEM==='planilha'){
+      nota.className='msg ok'; nota.innerHTML='Lido de <b>Ped!O3</b> na planilha.';
+    } else if(FAT_ORIGEM.indexOf('invalido:')===0){
+      nota.className='msg warn';
+      nota.innerHTML='<b>Ped!O3</b> tem "'+esc(FAT_ORIGEM.slice(9))+
+        '", que não é 1, 2 ou 3 — escolha aqui.';
+    } else if(FAT_ORIGEM==='ausente'){
+      nota.className='msg info'; nota.innerHTML='<b>Ped!O3</b> em branco — escolha aqui.';
+    } else { nota.className='msg'; nota.innerHTML=''; }
+  }
+  if(R.partes.length<2){ box.classList.add('hidden'); box.innerHTML=''; ready(); return; }
+  const flex = VERSAO==='flex';
+  let html='', soma=0;
+  R.partes.forEach((pt,idx)=>{
+    let tot=0;
+    ITEMS.forEach(it=>{
+      const pc = flex? it.precoFlex : it.precoOrig;
+      tot += Math.round(it.qtd*precoDaParte(pc,idx,R.partes)*100)/100;
+    });
+    tot=r2(tot); soma+=tot;
+    html+='<div class="fatlin"><span class="fk">'+(pt.suf||'—')+'</span>'+
+      '<span class="fp">'+Math.round(pt.f*100)+'% do valor</span>'+
+      '<span class="fv">'+money(tot)+'</span></div>';
+  });
+  html+='<div class="fatsoma">soma das parcelas <b>'+money(r2(soma))+'</b></div>';
+  box.innerHTML=html;
+  box.classList.remove('hidden');
+  ready();
+}
+
+function mostraParte(i){
+  if(!ARQUIVOS[i]) return;
+  PARTE_VIS=i;
+  el('pA').classList.toggle('on', i===0);
+  el('pB').classList.toggle('on', i===1);
+  const a=ARQUIVOS[i];
+  el('pre').innerHTML=a.linhas.map(l=>'<span class="'+(l[0]==='P'?'p':'i')+'">'+
+    esc(l)+'</span>').join('\n');
+  try{ desenhaRegua(a.linhas); }catch(e){ modoPrev('texto'); }
+  el('li').textContent=a.linhas.length+' linha(s) · '+a.rotulo+' · versão '+
+    (VERSAO==='orig'?'ORIGINAL':'FLEX')+' · P='+LEN_P+' col · I='+LEN_I+' col';
+}
+
+/* ---------- geração do EDI ---------- */
+/* Regras de faturamento. O fator multiplica o preço unitário de cada item;
+   os totais do pedido são recalculados a partir dos itens já reduzidos. */
+const REGRAS={
+  '1':{rot:'100%',      partes:[{f:1,   suf:''}]},
+  '2':{rot:'50 / 50',   partes:[{f:0.5, suf:'A'},{f:0.5, suf:'B'}]},
+  '3':{rot:'30 / 70',   partes:[{f:0.3, suf:'A'},{f:0.7, suf:'B'}]}
+};
+function regraAtual(){ return REGRAS[val('regraFat')] || REGRAS['1']; }
+
+/* Preço da parte: a última recebe o resto, então a soma das partes devolve
+   exatamente o preço original — sem centavo perdido no arredondamento. */
+function precoDaParte(preco, idx, partes){
+  if(partes.length===1) return preco;
+  let usado=0;
+  for(let i=0;i<partes.length-1;i++) usado+=Math.round(preco*partes[i].f*1e5)/1e5;
+  if(idx===partes.length-1) return Math.round((preco-usado)*1e5)/1e5;
+  return Math.round(preco*partes[idx].f*1e5)/1e5;
+}
+
+function build(parte){
+  const P0=parte||{f:1,suf:'',idx:0,partes:[{f:1,suf:''}]};
+  const H={
+    pedido:refPedido()+(P0.suf||''),
+    dataPedido:val('dataPedido')||hoje(), tipoOper:val('tipoOper'),
+    ordemCompra:val('ordemCompra'), cliente:val('cliente'), cobranca:val('cobranca')||val('cliente'),
+    representante:val('representante'), condPag:val('condPag'), unidNeg:val('unidNeg'),
+    ufUnidNeg:val('ufUnidNeg'), prazoEntrega:val('prazoEntrega')||hoje(),
+    prazoProg:val('prazoProg')||hoje(), contaGer:val('contaGer'), tabPreco:val('tabPreco'),
+    mercado:val('mercado'), unidMed:val('unidMed')||'UN', portador:val('portador'),
+    situacao:val('situacao')||'F', especie:val('especie')||'M', situItem:val('situItem')||'L',
+    controlePed:val('controlePed'), controleItem:val('controleItem'),
+    centroCtrl:val('centroCtrl'), centroArm:val('centroArm'),
+    comissao:val('comissao').replace(',','.'),
+    freteEdi:freteEdi(val('freteOrig')),
+    descontos:(el('descEnviar')&&el('descEnviar').checked&&DESC_PLAN)?DESC_PLAN.descontos:[], observacao:val('observacao')
+  };
+  const t=totais();
+  const flex = VERSAO==='flex';
+  /* Totais recalculados sobre os itens já reduzidos pela regra de faturamento,
+     e não sobre os totais cheios — senão o cabeçalho não bateria com os itens. */
+  let totMerc=0, totIpi=0;
+  ITEMS.forEach((it,idx)=>{
+    const pc = flex? it.precoFlex : it.precoOrig;
+    const pp = precoDaParte(pc, P0.idx||0, P0.partes||[{f:1}]);
+    totMerc += Math.round(it.qtd*pp*100)/100;
+    const ipiCheio = flex? it.ipiFlex : it.ipiOrig;
+    totIpi  += Math.round(ipiCheio*(pc>0?pp/pc:1)*100)/100;
+  });
+  totMerc=r2(totMerc); totIpi=r2(totIpi);
+  const totPed  = r2(totMerc+totIpi);
+  const L=[];
+
+  /* ----- registro P ----- */
+  let P=new Array(LEN_P).fill(' ');
+  place(P,1,'P');
+  place(P,3,   padAlfa(H.pedido,12));                 // 1  Pedido
+  if(H.tipoOper) place(P,16, padAlfa(H.tipoOper,5));  // 2  TipoOperacao
+  place(P,22,  H.dataPedido);                          // 3  DataPedido
+  place(P,42,  padAlfa(H.cliente,6));                 // 6  Cliente
+  place(P,49,  padAlfa(H.cobranca,6));                // 7  Cobranca
+  if(H.representante) place(P,56, padAlfa(H.representante,6)); // 8 Representante
+  place(P,69,  padNum(totIpi,13,2));                  // 10 ValorEncargoFinanc (IPI, conforme modelo aceito)
+  place(P,137, padNum(totPed,15,2));                  // 16 TotalPedido
+  if(H.portador) place(P,255, padAlfa(H.portador,3)); // 26 Portador
+  place(P,265, padNum(ITEMS.length,5,0));             // 28 ItensNoPedido
+  if(H.comissao) place(P,909, padNum(H.comissao,5,2));// 60 PercentualComissao
+  /* Cascata: cada parcela em seu campo. Ver aviso de desconto duplicado. */
+  if(H.descontos.length){
+    const POS=[83,301,307,1372];                      // 11, 32, 33 e 111
+    H.descontos.slice(0,4).forEach((d,i)=>place(P,POS[i], padNum(d,5,2)));
+  }
+  if(H.mercado) place(P,346, padAlfa(H.mercado,2));   // 38 Mercado
+  /* soma das quantidades de todos os itens — o arquivo homologado preenche */
+  place(P,986, padNum(ITEMS.reduce((s,i)=>s+(i.qtd||0),0),14,6)); // 71 QuantidadeTotal
+  place(P,1008, padAlfa(H.pedido,12));                // 73 PedidoExterno
+  place(P,271, padNum(totMerc,15,2));                 // 29 TotalDeMercadoria
+  place(P,287, H.prazoEntrega);                        // 30 PrazoEntrega
+  place(P,294, H.prazoProg);                           // 31 PrazoProgramado
+  place(P,340, padAlfa(H.situacao,1));                // 36 Situacao
+  place(P,412, padNum(0,13,2));                       // 48 ValorIPI
+  if(H.freteEdi) place(P,426, padAlfa(H.freteEdi,1)); // 49 TipoFrete
+  if(H.ordemCompra) place(P,439, padAlfa(H.ordemCompra,12)); // 51 OrdemDeCompra
+  if(H.observacao)  place(P,452, padAlfa(H.observacao,251)); // 52 Observacao
+  if(H.condPag) place(P,827, padAlfa(H.condPag,3));   // 56 CondicaoPagamento
+  place(P,951, padAlfa(H.unidNeg,3));                 // 65 UnidadeDeNegocio
+  if(H.controlePed) place(P,1174, padAlfa(H.controlePed,2)); // 94 Controle
+  place(P,1177, padNum(totMerc,15,2));                // 95 BaseICMS
+  place(P,1193, padNum(0,15,2));                      // 96 BaseIPI
+  place(P,1255, padNum(totPed,15,2));                 // 102 TotalFaturado
+  place(P,1271, padNum(0,15,2));                      // 103 TotalServicos
+  if(H.ufUnidNeg) place(P,1392, padAlfa(H.ufUnidNeg,2)); // 113 UF da unidade de negocio
+  L.push(P.join(''));
+
+  /* ----- registros I ----- */
+  ITEMS.forEach((it,idx)=>{
+    const precoCheio = flex? it.precoFlex : it.precoOrig;
+    const preco = precoDaParte(precoCheio, P0.idx||0, P0.partes||[{f:1}]);
+    const total = Math.round(it.qtd*preco*100)/100;
+    let I=new Array(LEN_I).fill(' ');
+    place(I,1,'I');
+    place(I,3,   padAlfa(H.pedido,12));               // 1  Pedido
+    place(I,16,  H.dataPedido);                        // 2  DataItem
+    place(I,23,  padAlfa(it.codigo,20));              // 3  CodigoMaterial
+    place(I,44,  padAlfa(H.centroCtrl||H.controlePed,2)); // 4 CentroControle
+    place(I,47,  padNum(it.qtd,14,6));                // 5  Quantidade (N8.6)
+    place(I,62,  padNum(0,14,6));                     // 6  QuantidadeSaldo
+    place(I,77,  padAlfa(H.especie,1));               // 7  Especie
+    place(I,79,  padNum(preco,15,5));                 // 8  PrecoUnitario (10.5)
+    place(I,138, padAlfa(it.descricao,201));          // 13 Descricao
+    place(I,340, padAlfa(H.cliente,6));               // 14 Cliente
+    place(I,349, padAlfa(H.situItem,1));              // 16 Situacao
+    place(I,351, H.prazoEntrega);                      // 17 PrazoEntrega
+    /* O arquivo homologado repete a quantidade nestes dois campos. Sem eles o
+       CIGAM aceita o cabeçalho e descarta o item. */
+    place(I,363, padNum(it.qtd,14,6));                // 19 Pecas
+    place(I,378, padNum(0,14,6));                     // 20 PecasSaldo
+    place(I,393, padNum(idx+1,5,0));                  // 21 Sequencia
+    if(H.tipoOper) place(I,403, padAlfa(H.tipoOper,5)); // 23 TipoOperacao
+    if(H.contaGer) place(I,423, padAlfa(H.contaGer,25)); // 26 ContaGerencial
+    place(I,451, padNum(0,5,2));                      // 28 PercentualIPI
+    place(I,464, padNum(H.comissao||0,5,2));          // 31 PercentualComissao
+    place(I,496, padNum(0,5,2));                      // 34 PercentualDesconto
+    if(H.mercado)  place(I,506, padAlfa(H.mercado,2));   // 37 Mercado
+    if(H.tabPreco) place(I,516, padAlfa(H.tabPreco,6));  // 39 TabelaPreco
+    place(I,544, padNum(it.precoOrig||preco,15,5));   // 42 PrecoOriginal (10.5)
+    place(I,640, H.prazoProg);                         // 49 PrazoProgramado
+    place(I,712, padAlfa(H.unidNeg,3));               // 58 UnidadeDeNegocio
+    if(H.centroArm) place(I,716, padAlfa(H.centroArm,4)); // 59 CentroArmazenagem
+    place(I,735, padNum(0,13,2));                     // 62 ValorDesconto
+    place(I,827, padAlfa(it.um||H.unidMed,3));        // 71 UnidadeMedida
+    place(I,847, padNum(total,13,2));                 // 74 TotalItemLiquido
+    place(I,895, padNum(0,13,2));                     // 80 ValorIPI
+    if(H.controleItem) place(I,1142, padAlfa(H.controleItem,2)); // 106 Controle
+    L.push(I.join(''));
+  });
+  return L.join('\r\n')+'\r\n';
+}
+
+el('genBtn').addEventListener('click',()=>{
+  try{
+    const R=regraAtual();
+    ARQUIVOS = R.partes.map((pt,idx)=>{
+      const txt=build({f:pt.f, suf:pt.suf, idx:idx, partes:R.partes});
+      return {
+        conteudo:txt,
+        linhas:txt.replace(/\r/g,'').split('\n').filter(x=>x.length),
+        rotulo: R.partes.length>1
+          ? 'parcela '+pt.suf+' · '+Math.round(pt.f*100)+'%' : 'arquivo único',
+        suf:pt.suf
+      };
+    });
+    EDI=ARQUIVOS[0].conteudo;
+    el('regDemo').classList.add('hidden');
+    el('segParte').classList.toggle('hidden', ARQUIVOS.length<2);
+    mostraParte(0);
+    modoPrev(PREV_MODO);
+    el('prevBox').classList.remove('hidden');
+    etapa(3);
+    atualizaBotoesDownload();
+    say('genMsg','ok', ARQUIVOS.length>1
+      ? '<b>'+ARQUIVOS.length+' arquivos gerados</b> pela regra '+R.rot+
+        ' — confira as duas parcelas e baixe.'
+      : 'Arquivo gerado na versão '+(VERSAO==='orig'?'ORIGINAL':'FLEX')+
+        ' — confira a prévia e baixe o .txt');
+  }catch(e){ say('genMsg','err','Erro ao gerar: '+e.message); console.error(e); }
+});
+const esc=s=>String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function baixaArquivo(i){
+  const a=ARQUIVOS[i];
+  if(!a) return;
+  const b=new Uint8Array(a.conteudo.length);
+  for(let k=0;k<a.conteudo.length;k++) b[k]=a.conteudo.charCodeAt(k)&0xff;   // Latin-1
+  const url=URL.createObjectURL(new Blob([b],{type:'text/plain'}));
+  const el2=document.createElement('a');
+  el2.href=url;
+  el2.download='EDI_Pedido_'+refPedido()+(a.suf?'_'+a.suf:'')+
+    (VERSAO==='flex'?'_FLEX':'')+'.txt';
+  document.body.appendChild(el2); el2.click(); el2.remove();
+  URL.revokeObjectURL(url);
+  a.baixado=true;
+  atualizaBotoesDownload();
+}
+
+/* Um clique por arquivo: navegadores recusam o segundo download automático
+   disparado no mesmo gesto. Os botões marcam o que já foi salvo. */
+function atualizaBotoesDownload(){
+  const dois=ARQUIVOS.length>1;
+  const b1=el('dlBtn'), b2=el('dlBtn2');
+  b2.classList.toggle('hidden', !dois);
+  b2.disabled=!dois;
+  b1.disabled=!ARQUIVOS.length;
+  b1.textContent = dois
+    ? (ARQUIVOS[0].baixado?'✓ Parcela A':'Baixar parcela A') : 'Baixar .txt';
+  if(dois) b2.textContent = ARQUIVOS[1].baixado?'✓ Parcela B':'Baixar parcela B';
+  b1.classList.toggle('feito', dois && !!ARQUIVOS[0].baixado);
+  b2.classList.toggle('feito', dois && !!ARQUIVOS[1].baixado);
+  if(dois && ARQUIVOS[0].baixado && ARQUIVOS[1].baixado)
+    say('genMsg','ok','As duas parcelas foram salvas. Importe cada arquivo '+
+      'separadamente na rotina do CIGAM.');
+  else if(dois && (ARQUIVOS[0].baixado || ARQUIVOS[1].baixado))
+    say('genMsg','warn','Falta baixar a outra parcela — são <b>dois</b> arquivos.');
+}
+
+el('dlBtn').addEventListener('click',()=>baixaArquivo(0));
+el('dlBtn2').addEventListener('click',()=>baixaArquivo(1));
+
+loadH();
+/* revalida enquanto o operador digita, para o aviso acompanhar */
+['tipoOper','cliente','unidNeg','cobranca','condPag','ufUnidNeg','contaGer',
+  'tabPreco','mercado','unidMed','portador','situacao','especie','situItem',
+  'controlePed','controleItem','comissao','freteOrig','freteFOB','freteCIF','dataPedido','ordemCompra','prazoEntrega',
+  'prazoProg','representante','observacao']
+  .forEach(id=>{ const c=el(id); if(c) c.addEventListener('input',ready); });
+if(!val('dataPedido')) el('dataPedido').value=hoje();
+setVersao('orig');
+mostraRef();
+ready();
+</script>
+</body>
+</html>
